@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Advanced · {{name}} · GitHub</title></head>
+<body>
+<h1>{{name}}</h1>
+<h2>Danger zone</h2>
+<button type="button" id="open-delete">Delete GitHub App</button>
+<dialog id="delete-dialog">
+  <p>This action cannot be undone. To confirm, type "{{name}}" in the box below</p>
+  <form action="/settings/apps/{{slug}}/delete" method="post">
+    <input type="text" name="verify" autocomplete="off">
+    <button type="submit">I understand the consequences, delete this GitHub App</button>
+  </form>
+</dialog>
+<script>
+  document.getElementById('open-delete').addEventListener('click', () => document.getElementById('delete-dialog').showModal())
+</script>
+</body></html>

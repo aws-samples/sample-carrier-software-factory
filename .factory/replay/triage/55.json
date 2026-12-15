@@ -1,0 +1,12 @@
+{
+ "number": 55,
+ "title": "A merge request's AI summary says \"+0/-0 lines and 0 commits\"",
+ "body": "## What happens\nThe summary is written before the change's details have loaded. It says \"+0/-0 lines and 0 commits\" next to \"3 files +9 -1\" on the same page, and then tells the reviewer the diff does not match the description.\n\n## Expected\nThe summary is written from the loaded details, or says nothing about the size.\n\nInvented for the replay (#265).",
+ "author": "ada",
+ "created_at": "2026-11-15T14:26:22.699Z",
+ "comments": [],
+ "triaged_at": "2026-11-15T14:32:16.454Z",
+ "triaged": "T3",
+ "tier": "T2",
+ "tier_why": "is T2"
+}

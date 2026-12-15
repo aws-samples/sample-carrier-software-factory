@@ -1,0 +1,3 @@
+# Third-party packages tools/build-release.sh puts into the zip's vendor/ next to
+# kirocrew_ee, installed with --require-hashes. Why only these: build-release.sh header.
+PyJWT==2.15.0 --hash=sha256:7a3742debf6b879e912dbb9819ceec1594be812452b78c5f2e2dfc56564954f8

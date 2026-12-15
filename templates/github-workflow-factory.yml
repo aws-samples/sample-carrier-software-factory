@@ -1,0 +1,646 @@
+# The factory's CI jobs for GitHub Actions. Configure writes this file to
+# .github/workflows/factory.yml (the merger looks for the factory's checks in exactly that
+# file) and fills {{model_a}} / {{model_b}} with review.models from factory.yml and
+# {{model_a_slug}} / {{model_b_slug}} with their job slugs (lowercase, non-alphanumerics -> "-").
+#
+# Two events (#712, docs/designs/workflow-key.md): the two ai-review jobs, which hold KIRO_API_KEY,
+# run on `pull_request_target`, from the default branch's copy of this file, so a pull request
+# cannot change their steps; they run only for a pull request of this repository, never a fork's,
+# use no cache, and run no file of the checkout (they read it as data). Every other job runs on
+# `pull_request`, with a read-only token and no secrets on forks; factory-tier runs on both.
+# Nothing that judges the pull request comes from the pull request itself, so it cannot
+# change its own gates: the installed copy's scripts and prompt are read from the DEFAULT branch, also for
+# a pull request into a feature branch, which the crew pushes to; the rules are the default
+# branch's factory.yml, made stricter by the target branch's (DESIGN.md, "Feature-branch rules
+# can only tighten"). Only the pull request that adds the factory uses its own copy (bootstrap),
+# and only when the repository's owner or a member of its organization opened it: the review
+# jobs hold KIRO_API_KEY, and that copy is code the author wrote. From anyone else the jobs fail.
+# The same author check lets the pull request that upgrades a factory from before #622 (no
+# requirements-ci.txt on the default branch yet) bring its own package list, never its scripts.
+# One exception:
+# factory-docs checks the docs against the pull request's own factory.yml (`areas`,
+# `docs_allow`), because they describe the docs it changes. .github/workflows/**,
+# factory.yml and .kcfactory/** are gate paths: a person approves a change to them.
+#
+# With scope.mode own in factory.yml, factory-tier reports in_scope=0 for a pull request outside
+# the factory's stream, and factory-docs and the reviews are skipped (`if:`), so the team's
+# other pull requests cost no review credits and get no new red check. GitLab gets the same
+# with exit 3 (templates/ci.gitlab.yml).
+#
+# Secret: KIRO_API_KEY. What holds it and what can still reach it (#666):
+# - Where it lives: an environment secret of the environment `factory` wherever GitHub lets it be
+#   made; else a repository secret. On a private repository of GitHub Free, GitHub documents no
+#   environment secrets, yet one run had them (#755): the factory still tries the environment
+#   there, and counts on it as if it were not (go-live.md step 3, "GitHub without environments").
+# - The jobs that hold it (the two ai-review jobs) read their scripts and their packages from the
+#   default branch, so a pull request cannot change what runs next to the key. Two exceptions,
+#   both only when the repository's owner or a member opened the pull request (the author check
+#   below): the pull request that adds the factory uses its own copy; and while the default
+#   branch's factory has no requirements-ci.txt yet (before #622), the pull request that
+#   upgrades it brings its own package list, but never its own scripts.
+# - A branch can still bring its own workflow file, and GitHub runs it on that branch. With a
+#   repository secret, that file reads the key. With an environment secret, it reads the key
+#   too, unless the environment requires a reviewer or limits its deployment branches. The
+#   keyed jobs run on `pull_request_target`, whose GITHUB_REF is the default branch, so the
+#   environment `factory` can let in only the default branch and the reviews still run: a
+#   `pull_request` run (refs/pull/<n>/merge) of a branch's own file is then refused.
+# - The setup pull request has no `pull_request_target` run (the default branch has no copy of
+#   this file yet): its reviews run on `pull_request`, only when factory-tier reports the
+#   bootstrap and the repository's owner or a member opened it. So does the pull request that
+#   upgrades an older copy of this file: the default branch's old copy has no
+#   `pull_request_target` trigger (factory-tier's `target_run`), so its reviews run on
+#   `pull_request`, as before. So the branch rule of `factory` is set after that pull request
+#   merges (docs/designs/workflow-key.md, section 2 and "Backward compatibility").
+# - The crews' and the merger's GitHub Apps may push workflow files (Workflows: write).
+# - Pull requests from forks never get secrets.
+# - The open part is followed in "Design: decide how the factory keeps the Kiro key away from
+#   workflow files a branch brings".
+#
+# Actions: every `uses:` is pinned to the full commit SHA of a release, with the release in a
+# comment: the jobs with KIRO_API_KEY run them, and a tag such as `v4` can be moved. The SHA is
+# the one the major tag pointed to when it was pinned, so pinning changed no behaviour. To move
+# to a newer release: the SHA of its tag (`gh api repos/actions/<name>/git/ref/tags/<tag>`),
+# in one pull request (a gate path, so a person approves it).
+#
+# Runner image: every job names its image (`ubuntu-24.04`), never `ubuntu-latest`. GitHub moves
+# `ubuntu-latest` to a new Ubuntu release on its own schedule, and a new release can change what
+# the review depends on (its sudo, its Python, the tools on the image) on a day nobody chose.
+# To move: change `runs-on` in ALL jobs in one pull request (a gate path, so a person approves
+# it) and read the two ai-review jobs' logs on that pull request: "confine: check passed" must
+# be there and no line from sudo. The review itself does not rely on what sudo keeps of the
+# environment (.kcfactory/review/review.sh passes each step's variables explicitly).
+#
+# Each review shows on the pull request: review-comment-<model> posts a new comment per review
+# model and round, the earlier rounds folded (.kcfactory/review/publish.py), and writes the whole review to
+# its job summary. Those two jobs are the only ones that may write (`pull-requests: write`), so
+# they hold no KIRO_API_KEY (no `environment`) and run nothing of the pull request: their only
+# checkout is the default branch's installed copy, and the review reaches them as an artifact they
+# read as data. Before the default branch has publish.py they post nothing. They decide
+# nothing: the merger does not count a failed or cancelled review-comment job of a configured
+# review model (an edit of the title cancels a running one), and waits while one is running.
+# A pull request from a fork gets no comment: its reviews do not run. In a `pull_request` run a
+# pull request from a branch of this repository runs the workflow file it carries: it can give
+# itself `pull-requests: write` and comment as github-actions[bot], this comment included. The
+# comment informs; the checks decide (#712: the merger reads the reviews and their comments from
+# the `pull_request_target` run, which uses the default branch's file).
+name: factory
+
+# #712 (docs/designs/workflow-key.md, section 1 and D2): one file, two events. The keyed jobs
+# (ai-review-a, ai-review-b) run on `pull_request_target`, from the DEFAULT branch's copy of this
+# file, so a pull request cannot change their steps; the others run on `pull_request`.
+# factory-tier runs on both (the keyed jobs need its outputs). The setup pull request has no
+# `pull_request_target` run (the default branch has no workflow yet): its reviews run on
+# `pull_request`, only for the bootstrap and for an owner or member.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  # One group per event: the two runs of a head must not cancel each other.
+  group: factory-${{ github.event_name }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # Who opened the pull request, as GitHub reports it: OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, ...
+  FACTORY_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+  # #666: the packages go into a virtual environment the job makes under $RUNNER_TEMP. A GitHub
+  # runner's system Python refuses packages installed into it ("Permission denied" in
+  # dist-packages).
+  # The environment's bin goes first on $GITHUB_PATH, so every later step's `python3` is its
+  # one (the review's `sudo python3` is the system's, and confine.py needs nothing installed).
+  # `-I` and `--require-hashes` stay. Run with `eval`; it can run more than once in a job.
+  FACTORY_VENV_INSTALL: |
+    set -euo pipefail
+    [ -n "${FACTORY_REQUIREMENTS:-}" ] || { echo "::error::factory: the default branch has no requirements-ci.txt to install; merge the factory's upgrade first"; exit 1; }
+    FACTORY_VENV="$RUNNER_TEMP/factory-venv"
+    [ -x "$FACTORY_VENV/bin/python3" ] || python3 -I -m venv "$FACTORY_VENV"
+    "$FACTORY_VENV/bin/python3" -I -m pip install --quiet --disable-pip-version-check --require-hashes \
+      -r "$FACTORY_REQUIREMENTS"
+    echo "$FACTORY_VENV/bin" >> "$GITHUB_PATH"
+  FACTORY_FROM_TARGET: |
+    set -euo pipefail
+    # By full refspec: asked for `main`, git fetches a TAG `main` when there is one and leaves
+    # the branch as the checkout had it, or absent, which would look like "no factory yet".
+    git fetch --quiet origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF" \
+      "+refs/heads/${{ github.event.repository.default_branch }}:refs/remotes/origin/${{ github.event.repository.default_branch }}"
+    FACTORY_DIR="$(mktemp -d)"
+    # The full ref names: a tag or a branch named `origin/<branch>` must not stand in.
+    D="refs/remotes/origin/${{ github.event.repository.default_branch }}"
+    T="refs/remotes/origin/$GITHUB_BASE_REF"
+    # What the steps install, at exact versions and hashes (#622): the DEFAULT branch's copy, as
+    # the scripts are (#666), so a pull request cannot choose the packages that run next to
+    # KIRO_API_KEY. The pull request's copy only behind the author check: in the bootstrap below,
+    # and as the package list of an upgrade from before #622 (the scripts stay the default branch's).
+    # The later steps install it from $FACTORY_REQUIREMENTS ($FACTORY_VENV_INSTALL).
+    # The GitLab template does the same (#707), its author check that the merge request is not a fork's.
+    R="$(mktemp)"; FACTORY_REQUIREMENTS=""
+    if git show "$D:.kcfactory/requirements-ci.txt" > "$R" 2>/dev/null \
+        || git show "$D:factory/requirements-ci.txt" > "$R" 2>/dev/null; then
+      FACTORY_REQUIREMENTS="$R"
+    fi
+    # The pull request's own packages: called only after the author check (OWNER or MEMBER),
+    # as the review jobs hold KIRO_API_KEY.
+    own_requirements() {
+      local f
+      FACTORY_REQUIREMENTS=""
+      for f in "$1" .kcfactory factory; do
+        [ -f "$PWD/$f/requirements-ci.txt" ] && { FACTORY_REQUIREMENTS="$PWD/$f/requirements-ci.txt"; break; }
+      done
+      [ -n "$FACTORY_REQUIREMENTS" ] || return 0
+      echo "factory: packages from this pull request's copy ($FACTORY_REQUIREMENTS), $2"
+    }
+    # A default branch from before #622 has no requirements file: the pull request that upgrades
+    # it may bring its own, behind the same author check as the bootstrap. Chosen BEFORE the gate
+    # check below, which may need PyYAML from it: the packages change, the scripts' source does
+    # not (an installed factory stays the default branch's, never this pull request's copy).
+    if [ -z "$FACTORY_REQUIREMENTS" ] && [ "${GITHUB_EVENT_NAME:-}" = "pull_request_target" ]; then
+      # #712: a pull_request_target run installs no list of the checkout.
+      echo "::warning::factory: $D has no requirements-ci.txt yet, and a pull_request_target run" \
+           "installs no list of the pull request's own: the steps that install packages fail until" \
+           "the factory's upgrade is merged."
+    elif [ -z "$FACTORY_REQUIREMENTS" ]; then
+      case "${FACTORY_AUTHOR_ASSOCIATION:-}" in
+        # The folder the default branch's scripts are in first, as the list goes with them.
+        OWNER|MEMBER) if git cat-file -e "$D:.kcfactory/fcore.py" 2>/dev/null; then OF=.kcfactory; else OF=factory; fi
+                      own_requirements "$OF" "as $D has none yet" ;;
+        *) echo "::warning::factory: $D has no requirements-ci.txt yet, and this pull request's own" \
+             "copy is installed only when the repository's owner or a member of its organization" \
+             "opened it: the steps that install packages fail until the factory's upgrade is merged." ;;
+      esac
+    fi
+    # One folder per run, never a mix: a gated .kcfactory/ first, then factory/, then
+    # bootstrap. .kcfactory/ counts only when factory.yml's gate_paths list `.kcfactory/**` or
+    # `**`, read with a YAML parser and no factory code, so the candidate code never decides
+    # whether it is trusted. The copy lands in $FACTORY_DIR/factory/ whichever folder it is.
+    # PyYAML: the runner's own when it has one (read only), else the job's virtual environment.
+    # 0: gated, 1: not gated, anything else: cannot tell. The install runs where `set -e` does
+    # not hold (a condition), so each step's failure is returned, never passed over (#666).
+    gated() {
+      local py=python3
+      if ! python3 -I -c 'import yaml' 2>/dev/null </dev/null; then
+        [ -n "$FACTORY_REQUIREMENTS" ] || return 2   # nothing to install from: cannot tell
+        eval "$FACTORY_VENV_INSTALL" >&2 </dev/null || return 2
+        py="$RUNNER_TEMP/factory-venv/bin/python3"
+        "$py" -I -c 'import yaml' 2>/dev/null </dev/null || return 2   # the install failed
+      fi
+      "$py" -I -c 'import sys
+    try:
+        import yaml
+    except Exception:
+        sys.exit(2)
+    try:
+        g = (yaml.safe_load(sys.stdin) or {}).get("gate_paths")
+    except Exception:
+        g = None
+    sys.exit(0 if isinstance(g, list) and (".kcfactory/**" in g or "**" in g) else 1)' || return "$?"; }
+    F=""; BOOTSTRAP=no
+    # The scripts always from the default branch: a feature branch is pushed by the crew.
+    # Not knowing must never read as "no factory": that would run this pull request's copy.
+    default_gated() {
+      local rc=0
+      git show "$D:factory.yml" 2>/dev/null | gated || rc=$?
+      if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then
+        echo "::error::factory: $D has .kcfactory/ but its gate cannot be read (status $rc): the runner" \
+             "has no PyYAML, and there is no requirements-ci.txt to install it from or its install failed."
+        exit 1
+      fi
+      return "$rc"
+    }
+    if git cat-file -e "$D:.kcfactory/fcore.py" 2>/dev/null && default_gated; then
+      F=.kcfactory
+    elif git cat-file -e "$D:factory/fcore.py" 2>/dev/null && git cat-file -e "$D:factory.yml" 2>/dev/null; then
+      F=factory
+    fi
+    if [ -n "$F" ]; then
+      # The packages of the same folder as the scripts, from the same branch.
+      RF="$(mktemp)"
+      if git show "$D:$F/requirements-ci.txt" > "$RF" 2>/dev/null; then FACTORY_REQUIREMENTS="$RF"; fi
+      [ "$FACTORY_REQUIREMENTS" != "$R" ] && [ "$FACTORY_REQUIREMENTS" != "$RF" ] \
+        || echo "factory: packages from $D"
+      git archive --prefix=factory/ "$D:$F" | tar -x -C "$FACTORY_DIR"
+      git show "$T:factory.yml" > "$FACTORY_DIR/factory.yml" 2>/dev/null \
+        || git show "$D:factory.yml" > "$FACTORY_DIR/factory.yml"
+      echo "factory: scripts from $D in $F/, rules from $D made stricter by $T"
+    else
+      # #712: never under `pull_request_target`: that run holds secrets, and its jobs run no file
+      # of the checkout. The setup pull request has no such run; its reviews run on `pull_request`.
+      if [ "${GITHUB_EVENT_NAME:-}" = "pull_request_target" ]; then
+        echo "::error::factory: $D has no factory, and a pull_request_target run never runs the pull request's own copy."
+        exit 1
+      fi
+      # The pull request's own copy is about to run, in jobs that hold KIRO_API_KEY.
+      case "${FACTORY_AUTHOR_ASSOCIATION:-}" in
+        OWNER|MEMBER) ;;
+        *) echo "::error::factory: $D has no factory yet, and this pull request's own copy runs" \
+             "only when the repository's owner or a member of its organization opened it" \
+             "(author_association: '${FACTORY_AUTHOR_ASSOCIATION:-}'). Ask one of them to open" \
+             "the pull request that adds the factory."
+           exit 1 ;;
+      esac
+      echo "factory: not on $D yet, using this pull request's copy (bootstrap)"
+      BOOTSTRAP=yes
+      own_requirements .kcfactory "bootstrap"
+      F=factory
+      if [ -f .kcfactory/fcore.py ] && gated < factory.yml; then F=.kcfactory; fi
+      echo "factory: the pull request's copy is in $F/"
+      mkdir -p "$FACTORY_DIR/factory"
+      cp -r "$F/." "$FACTORY_DIR/factory/"
+      cp factory.yml "$FACTORY_DIR/"
+    fi
+    git show "$D:factory.yml" > "$FACTORY_DIR/default-factory.yml" 2>/dev/null \
+      || cp "$FACTORY_DIR/factory.yml" "$FACTORY_DIR/default-factory.yml"
+    echo "FACTORY_DIR=$FACTORY_DIR" >> "$GITHUB_ENV"
+    echo "FACTORY_FOLDER=$F" >> "$GITHUB_ENV"
+    # #712: factory-tier passes these on. The keyed jobs run on `pull_request` only while the
+    # default branch's copy of this file has no `pull_request_target` trigger: the bootstrap (no
+    # copy yet), and the first upgrade to this template (the old copy), which no
+    # `pull_request_target` run reviews.
+    TARGET_RUN=no
+    # Read whole before grep: with pipefail, `git show | grep -q` fails when grep stops at the
+    # first match before git has written the rest (SIGPIPE, exit 141), and reads as no trigger.
+    DEFAULT_WF=$(git show "$D:.github/workflows/factory.yml" 2>/dev/null || true)
+    if grep -qE '^[[:space:]]+pull_request_target:' <<<"$DEFAULT_WF"; then
+      TARGET_RUN=yes
+    fi
+    [ -z "${GITHUB_OUTPUT:-}" ] || { echo "bootstrap=$BOOTSTRAP"; echo "target_run=$TARGET_RUN"; } >> "$GITHUB_OUTPUT"
+    echo "FACTORY_REQUIREMENTS=$FACTORY_REQUIREMENTS" >> "$GITHUB_ENV"
+
+jobs:
+  factory-tier:
+    name: factory-tier
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      in_scope: ${{ steps.tier.outputs.in_scope }}
+      tier: ${{ steps.tier.outputs.tier }}
+      checks: ${{ steps.tier.outputs.checks }}
+      # #712: `yes` when the default branch has no factory yet (the setup pull request).
+      bootstrap: ${{ steps.unpack.outputs.bootstrap }}
+      # #712: `yes` when the default branch's copy of this file runs on `pull_request_target`.
+      target_run: ${{ steps.unpack.outputs.target_run }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: true   # git fetch of the target branch below
+      - id: unpack
+        run: eval "$FACTORY_FROM_TARGET"
+      - run: eval "$FACTORY_VENV_INSTALL"
+      - id: tier
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 "$FACTORY_DIR/factory/tier.py" "$FACTORY_DIR/factory.yml" "$FACTORY_DIR/default-factory.yml"
+
+  factory-docs:
+    name: factory-docs
+    needs: factory-tier
+    # scope.mode own: a pull request outside the factory's stream skips (GitLab: exit 3).
+    # #712: on `pull_request` only, as repo-wide-merge.
+    if: github.event_name == 'pull_request' && needs.factory-tier.outputs.in_scope != '0'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - run: eval "$FACTORY_FROM_TARGET"
+      - run: eval "$FACTORY_VENV_INSTALL"
+      - env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # --base only where the default branch's script has it (#119): a line citation into a changed
+          # file is then a warning.
+          cite=(); if python3 "$FACTORY_DIR/factory/docs_gate.py" --help | grep -q -- --line-citations; then
+            cite=(--base "$BASE_SHA"); fi
+          python3 "$FACTORY_DIR/factory/docs_gate.py" --root . --config factory.yml --baseline "$FACTORY_DIR/factory/docs-baseline.txt" ${cite[@]+"${cite[@]}"}
+
+  # #542, as #240 on GitLab: the repo_wide tests (the tests marked `repo_wide`) on this pull
+  # request merged into its base branch as the base is now. A test or a rule that reached the base
+  # after this branch's checks ran is checked before the merge. The merger merges only when the
+  # newest run of this job passed and its `factory-merge-base` notice (`<head> <base sha>`) names
+  # the base's current head. When the base moved, the merger re-runs this one job: a re-run keeps
+  # the event's commits, so the job fetches the base itself and merges it here rather than using
+  # the event's merge commit. A workflow without this job merges as before.
+  # It runs the pull request's code, so it has no `environment` and no secret, and the token is
+  # the workflow's read-only one, taken out of the checkout before any of that code runs. The
+  # tests run with workflow commands stopped, so their output cannot write the notice; afterwards
+  # each failed test is a `factory-merge-failed` error (GitHub keeps ten), which the merger names.
+  # Repository variables: FACTORY_REPO_WIDE_SETUP installs what the tests need (without it
+  # requirements-dev.txt, else the factory's hashed requirements-ci.txt, pytest and the CI tools,
+  # #622, in a virtual environment); FACTORY_REPO_WIDE_PATHS is
+  # where pytest looks (default: its own configuration). The test files are chosen as on GitLab
+  # (#301, #495).
+  repo-wide-merge:
+    name: repo-wide-merge
+    # #712: on `pull_request` only. Under `pull_request_target` this code would run with the
+    # default branch's cache and a writable token, the case GitHub warns about.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: true   # git fetch of the base branch below; removed right after
+      - env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          FACTORY_REPO_WIDE_SETUP: ${{ vars.FACTORY_REPO_WIDE_SETUP }}
+          FACTORY_REPO_WIDE_PATHS: ${{ vars.FACTORY_REPO_WIDE_PATHS }}
+        run: |
+          set -euo pipefail
+          T="refs/remotes/origin/$BASE_REF"
+          git fetch --quiet origin "+refs/heads/$BASE_REF:$T"
+          # The checkout keeps its token under this server's address (github.com, GHE.com or an
+          # Enterprise Server): taken out before any of the pull request's code runs.
+          git config --local --unset-all "http.$GITHUB_SERVER_URL/.extraheader" || true
+          ! git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null ||
+            { echo "::error title=repo-wide-merge::the checkout's token is still in the git config"; exit 1; }
+          TARGET=$(git rev-parse "$T")
+          echo "::notice title=factory-merge-base::$HEAD_SHA $TARGET"
+          git -c user.name=factory -c user.email=factory@example.invalid merge --quiet --no-edit "$TARGET" ||
+            { echo "::error title=repo-wide-merge::${HEAD_SHA:0:8} does not merge cleanly into $BASE_REF at ${TARGET:0:8}"; exit 1; }
+          read -ra WHERE <<< "${FACTORY_REPO_WIDE_PATHS:-}"; [ "${#WHERE[@]}" -gt 0 ] || WHERE=("")
+          SELECTS=()
+          for P in "${WHERE[@]}"; do
+            MARKED=$(git ls-files -- $P | grep -v '^\.kcfactory/' |
+              grep -E '(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$' | tr '\n' '\0' | xargs -0 -r grep -l 'repo_wide' -- || true)
+            [ -n "$MARKED" ] || continue
+            if printf '%s\n' "$MARKED" | grep -qE '(^|/)conftest\.py$'; then SELECTS+=("$P")
+            else SELECTS+=("$(printf '%s\n' "$MARKED" | tr '\n' ' ')"); fi
+          done
+          if [ "${#SELECTS[@]}" = 0 ]; then
+            echo "repo-wide-merge: no test is marked repo_wide in this repository; nothing to run on the merge result"
+            exit 0
+          fi
+          # -I: not the checkout first on sys.path (a venv.py there would run before the stop).
+          python3 -I -m venv "$RUNNER_TEMP/repo-wide"
+          . "$RUNNER_TEMP/repo-wide/bin/activate"
+          STOP="$(python3 -I -c 'import os; print(os.urandom(16).hex())')"
+          echo "::stop-commands::$STOP"
+          if [ -n "${FACTORY_REPO_WIDE_SETUP:-}" ]; then sh -c "$FACTORY_REPO_WIDE_SETUP"
+          elif [ -f requirements-dev.txt ]; then python3 -I -m pip install -q --disable-pip-version-check -r requirements-dev.txt
+          else
+            # pytest at its exact version and hashes (#622), from the merge result's copy.
+            R=.kcfactory/requirements-ci.txt; [ -f "$R" ] || R=factory/requirements-ci.txt
+            python3 -I -m pip install -q --disable-pip-version-check --require-hashes -r "$R"
+          fi
+          LOG="$RUNNER_TEMP/repo-wide.log"; : > "$LOG"
+          rc=0
+          for SELECT in "${SELECTS[@]}"; do
+            root=(); [ -z "$SELECT" ] || root=(--rootdir "$PWD")
+            set +e
+            # No -I: this runs the code of the merge request (its tests), in a job with no factory credentials (#640).
+            python3 -m pytest -q -rfEp -m repo_wide ${root[@]+"${root[@]}"} $SELECT 2>&1 | tee -a "$LOG"
+            r=${PIPESTATUS[0]}
+            set -e
+            if [ "$r" = 5 ]; then echo "repo-wide-merge: no repo_wide tests in ${SELECT:-this repository}"; r=0; fi
+            [ "$r" = 0 ] || rc=$r
+          done
+          echo "::$STOP::"
+          # No failed test is no match: grep's exit 1 must not end the step under pipefail. The ten
+          # are counted in awk, not with head, which would end awk early with a broken pipe.
+          { grep -oE '^(FAILED|ERROR) [^ ]+::[^ ]+' "$LOG" || true; } | cut -d' ' -f2 |
+            awk '!seen[$0]++ && n++ < 10 { print "::error title=factory-merge-failed::" $0 }'
+          exit "$rc"
+
+  ai-review-a:
+    name: ai-review-{{model_a_slug}}
+    needs: factory-tier
+    # A review the tier does not need is skipped, and so is every review of a pull request
+    # outside the factory's scope (scope.mode own: factory-tier lists no checks); the merger
+    # accepts the skip only where factory.yml allows it.
+    # #712: on `pull_request_target`, for a pull request of this repository (a fork gets no key and
+    # no review); on `pull_request`, only while the default branch's copy of this file has no
+    # `pull_request_target` trigger: the bootstrap, for an owner or member, and the first upgrade
+    # to this template, as before #712.
+    if: >-
+      contains(needs.factory-tier.outputs.checks, ',ai-review-{{model_a_slug}},') && (
+        (github.event_name == 'pull_request_target'
+          && github.event.pull_request.head.repo.full_name == github.repository) ||
+        (github.event_name == 'pull_request' && needs.factory-tier.outputs.target_run == 'no'
+          && (needs.factory-tier.outputs.bootstrap != 'yes'
+            || contains(fromJSON('["OWNER","MEMBER"]'), github.event.pull_request.author_association))))
+    # #612: `block` only on a BLOCK verdict (review.sh), for ai-review-b.
+    outputs:
+      verdict: ${{ steps.review.outputs.verdict }}
+    runs-on: ubuntu-24.04
+    environment: factory    # KIRO_API_KEY is an environment secret of `factory` (see the header)
+    permissions:
+      contents: read
+      issues: read          # the issues the pull request closes, for the review's context
+      pull-requests: read
+      checks: read          # earlier blocked review rounds, for the push budget
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - run: eval "$FACTORY_FROM_TARGET"
+      - run: eval "$FACTORY_VENV_INSTALL"
+      - id: review
+        env:
+          KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
+          FACTORY_TIER: ${{ needs.factory-tier.outputs.tier }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash "$FACTORY_DIR/factory/review/review.sh" "{{model_a}}"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: review-{{model_a_slug}}
+          path: |
+            .review/
+            kiro-usage/
+          include-hidden-files: true   # .review/ is a hidden folder: left out without a word otherwise
+          # #605: kiro-usage/ is the only copy of a review's cost; GitHub caps this at the
+          # repository's own artifact retention limit when that is lower.
+          retention-days: 400
+
+  # #612: the models run in the order of `review.models` (model_a is the list's first). This job
+  # starts after ai-review-a, also when it failed (`!cancelled()`), and runs no model when ai-review-a
+  # BLOCKED this head (review/waited.py, FACTORY_FIRST_VERDICT, ai-review-a's `verdict` output;
+  # an infra failure of ai-review-a is no block): it prints
+  # `[FACTORY-WAITED] <head> <job>` (also as a `factory-waited` notice) and fails with 3. The
+  # merger reads that as "blocked by the first review", and re-runs this job once that block is
+  # released; a re-run (GITHUB_RUN_ATTEMPT above 1) runs the review.
+  ai-review-b:
+    name: ai-review-{{model_b_slug}}
+    needs: [factory-tier, ai-review-a]
+    # #712: the same two conditions as ai-review-a.
+    if: >-
+      ${{ !cancelled() && contains(needs.factory-tier.outputs.checks, ',ai-review-{{model_b_slug}},') && (
+        (github.event_name == 'pull_request_target'
+          && github.event.pull_request.head.repo.full_name == github.repository) ||
+        (github.event_name == 'pull_request' && needs.factory-tier.outputs.target_run == 'no'
+          && (needs.factory-tier.outputs.bootstrap != 'yes'
+            || contains(fromJSON('["OWNER","MEMBER"]'), github.event.pull_request.author_association)))) }}
+    runs-on: ubuntu-24.04
+    environment: factory    # KIRO_API_KEY is an environment secret of `factory` (see the header)
+    permissions:
+      contents: read
+      issues: read          # the issues the pull request closes, for the review's context
+      pull-requests: read
+      checks: read          # earlier blocked review rounds, for the push budget
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - run: eval "$FACTORY_FROM_TARGET"
+      - run: eval "$FACTORY_VENV_INSTALL"
+      - env:
+          KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
+          FACTORY_TIER: ${{ needs.factory-tier.outputs.tier }}
+          GITHUB_TOKEN: ${{ github.token }}
+          FACTORY_REVIEW_FIRST: ai-review-{{model_a_slug}}
+          FACTORY_FIRST_VERDICT: ${{ needs.ai-review-a.outputs.verdict }}
+        run: bash "$FACTORY_DIR/factory/review/review.sh" "{{model_b}}"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: review-{{model_b_slug}}
+          path: |
+            .review/
+            kiro-usage/
+          include-hidden-files: true   # .review/ is a hidden folder: left out without a word otherwise
+          # #605: kiro-usage/ is the only copy of a review's cost; GitHub caps this at the
+          # repository's own artifact retention limit when that is lower.
+          retention-days: 400
+
+  review-comment-a:
+    name: review-comment-{{model_a_slug}}
+    needs: ai-review-a
+    # After the review whatever its verdict; not when the review itself was skipped.
+    if: ${{ !cancelled() && needs.ai-review-a.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read          # publish.py, from the default branch
+      pull-requests: write    # the comment
+    timeout-minutes: 5
+    steps:
+      # No step fails the job: a comment that could not be posted is no red check for a person
+      # to chase. The merger does not count this job either way.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        continue-on-error: true
+        with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}   # the branch by its full name; never the pull request's code
+          sparse-checkout: |
+            factory
+            .kcfactory
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: true   # a review that failed before it wrote anything has no artifact
+        with:
+          name: review-{{model_a_slug}}
+          path: ${{ runner.temp }}/review   # outside the checkout: the artifact is data
+      - continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FACTORY_PR_NUMBER: ${{ github.event.pull_request.number }}
+          FACTORY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          FACTORY_REVIEW_RESULT: ${{ needs.ai-review-a.result }}   # PASS only when GitHub says so
+        run: |
+          # The folder as the review jobs choose it: a gated .kcfactory/, else factory/, never a mix.
+          F=factory
+          PY=python3
+          if [ -f .kcfactory/fcore.py ]; then
+            # PyYAML at its exact version and hashes (#622), from the default branch's copy, into
+            # a virtual environment of this job (#666: the runner's Python refuses a plain install).
+            if ! python3 -I -c 'import yaml' 2>/dev/null; then
+              if [ ! -f .kcfactory/requirements-ci.txt ]; then
+                echo "::notice::factory: the default branch has no .kcfactory/requirements-ci.txt yet: no comment"
+                exit 0
+              fi
+              python3 -I -m venv "$RUNNER_TEMP/factory-venv"
+              PY="$RUNNER_TEMP/factory-venv/bin/python3"
+              "$PY" -I -m pip install --quiet --disable-pip-version-check --require-hashes -r .kcfactory/requirements-ci.txt
+            fi
+            if "$PY" -I -c 'import sys, yaml
+          try:
+              g = (yaml.safe_load(sys.stdin) or {}).get("gate_paths")
+          except Exception:
+              g = None
+          sys.exit(0 if isinstance(g, list) and (".kcfactory/**" in g or "**" in g) else 1)' < factory.yml; then
+              F=.kcfactory
+            fi
+          fi
+          if [ ! -f "$F/review/publish.py" ]; then
+            echo "::notice::factory: the default branch has no $F/review/publish.py yet: no comment"
+            exit 0
+          fi
+          "$PY" -I "$F/review/publish.py" --model "{{model_a}}" --dir "$RUNNER_TEMP/review" --summary "$GITHUB_STEP_SUMMARY"
+
+  review-comment-b:
+    name: review-comment-{{model_b_slug}}
+    needs: ai-review-b
+    if: ${{ !cancelled() && needs.ai-review-b.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read          # publish.py, from the default branch
+      pull-requests: write    # the comment
+    timeout-minutes: 5
+    steps:
+      # No step fails the job: a comment that could not be posted is no red check for a person
+      # to chase. The merger does not count this job either way.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        continue-on-error: true
+        with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}   # the branch by its full name; never the pull request's code
+          sparse-checkout: |
+            factory
+            .kcfactory
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: true   # a review that failed before it wrote anything has no artifact
+        with:
+          name: review-{{model_b_slug}}
+          path: ${{ runner.temp }}/review   # outside the checkout: the artifact is data
+      - continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FACTORY_PR_NUMBER: ${{ github.event.pull_request.number }}
+          FACTORY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          FACTORY_REVIEW_RESULT: ${{ needs.ai-review-b.result }}   # PASS only when GitHub says so
+        run: |
+          # The folder as the review jobs choose it: a gated .kcfactory/, else factory/, never a mix.
+          F=factory
+          PY=python3
+          if [ -f .kcfactory/fcore.py ]; then
+            # PyYAML at its exact version and hashes (#622), from the default branch's copy, into
+            # a virtual environment of this job (#666: the runner's Python refuses a plain install).
+            if ! python3 -I -c 'import yaml' 2>/dev/null; then
+              if [ ! -f .kcfactory/requirements-ci.txt ]; then
+                echo "::notice::factory: the default branch has no .kcfactory/requirements-ci.txt yet: no comment"
+                exit 0
+              fi
+              python3 -I -m venv "$RUNNER_TEMP/factory-venv"
+              PY="$RUNNER_TEMP/factory-venv/bin/python3"
+              "$PY" -I -m pip install --quiet --disable-pip-version-check --require-hashes -r .kcfactory/requirements-ci.txt
+            fi
+            if "$PY" -I -c 'import sys, yaml
+          try:
+              g = (yaml.safe_load(sys.stdin) or {}).get("gate_paths")
+          except Exception:
+              g = None
+          sys.exit(0 if isinstance(g, list) and (".kcfactory/**" in g or "**" in g) else 1)' < factory.yml; then
+              F=.kcfactory
+            fi
+          fi
+          if [ ! -f "$F/review/publish.py" ]; then
+            echo "::notice::factory: the default branch has no $F/review/publish.py yet: no comment"
+            exit 0
+          fi
+          "$PY" -I "$F/review/publish.py" --model "{{model_b}}" --dir "$RUNNER_TEMP/review" --summary "$GITHUB_STEP_SUMMARY"

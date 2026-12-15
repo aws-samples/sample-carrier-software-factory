@@ -1,0 +1,376 @@
+# The factory's CI jobs for GitLab. Configure copies this file to .kcfactory/ci.gitlab.yml and adds
+#   include:
+#     - local: .kcfactory/ci.gitlab.yml
+# to .gitlab-ci.yml. It fills {{model_a}} / {{model_b}} with review.models from factory.yml and
+# {{model_a_slug}} / {{model_b_slug}} with their job slugs (lowercase, non-alphanumerics -> "-"),
+# and sets `stage:` to a stage the repository's pipeline defines (`test` below).
+#
+# With scope.mode own in factory.yml, factory-tier reports FACTORY_IN_SCOPE=0 for a merge request
+# outside the factory's stream, and factory-docs and the reviews skip it (green, with a
+# `[FACTORY-SKIPPED] <sha>` line the merger reads; exit 3, allowed to fail, before #99; allowed to
+# fail), so the team's other merge requests cost no review credits and get no new red job.
+# GitHub skips the same jobs with `if:` (templates/github-workflow-factory.yml).
+#
+# Merge request pipelines only. Nothing that judges the merge request comes from the merge
+# request itself, so it cannot change its own gates: the installed copy's scripts and prompt are read from
+# the DEFAULT branch, also for a merge request into a feature branch, which the crew pushes to;
+# the rules are the default branch's factory.yml, made stricter by the target branch's
+# (DESIGN.md, "Feature-branch rules can only tighten"). Only the merge request that adds the
+# factory uses its own copy (bootstrap).
+# One exception: factory-docs checks the docs against the merge request's own factory.yml
+# (`areas`, `docs_allow`), because they describe the docs it changes; a change to it is approved.
+# factory.yml, .kcfactory/** and .gitlab-ci.yml are gate paths: a person approves a change to them.
+#
+# CI/CD variables: KIRO_API_KEY (masked) for the reviews; FACTORY_READ_TOKEN (masked, a
+# read_api token) for factory-tier and the reviews, because CI_JOB_TOKEN cannot read issue
+# label events; the reviews read the issues the merge request closes with it.
+# Set both with environment scope `factory`, never `*`: the factory's jobs declare that
+# environment, and the repository's own jobs (check, e2e, ...), which run the merge request's
+# code, then never receive them. A merge request that edits .gitlab-ci.yml can still declare
+# the environment in its own pipeline; to close that too, make `factory` a protected
+# environment (Premium) that only the target branch's maintainers can deploy to.
+
+.factory-mr-only:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+.factory-base:
+  extends: .factory-mr-only
+  stage: test
+  image: public.ecr.aws/docker/library/python:3.12-bookworm
+  needs: []
+  # The factory's credentials are scoped to this environment (see the header): only jobs that
+  # declare it get them. `prepare` records no deployment.
+  environment:
+    name: factory
+    action: prepare
+  variables:
+    GIT_DEPTH: "0"
+    # A job that skips itself (out of scope, not this tier's) ends green with a
+    # `[FACTORY-SKIPPED] <sha>` line, so it is no warning; the merger never takes it as the check.
+    FACTORY_SKIP_EXIT: "0"
+  before_script:
+    # Exact versions and hashes (#622), from the DEFAULT branch's copy, as the scripts are (#707,
+    # as #666 did on GitHub): these jobs hold KIRO_API_KEY, so a merge request cannot choose the
+    # packages that run next to it. Its own copy only where the default branch has none: the
+    # merge request that adds the factory, and the package list of an upgrade from before #622
+    # (its scripts stay the default branch's). And only from this project, never from a fork
+    # (GitLab's own author check: a branch of this project is pushed by one of its members; a
+    # fork's merge request runs here only when a maintainer runs its pipeline in this project).
+    # Chosen before the gate check below, which needs PyYAML from it.
+    - |
+      git fetch --quiet origin "+refs/heads/$CI_DEFAULT_BRANCH:refs/remotes/origin/$CI_DEFAULT_BRANCH"
+      D="refs/remotes/origin/$CI_DEFAULT_BRANCH"
+      FACTORY_REQUIREMENTS="$(mktemp)"
+      if git show "$D:.kcfactory/requirements-ci.txt" > "$FACTORY_REQUIREMENTS" 2>/dev/null \
+          || git show "$D:factory/requirements-ci.txt" > "$FACTORY_REQUIREMENTS" 2>/dev/null; then
+        echo "factory: packages from $D"
+      elif [ "${CI_MERGE_REQUEST_SOURCE_PROJECT_ID:-${CI_PROJECT_ID:-}}" = "${CI_PROJECT_ID:-}" ]; then
+        # The folder the default branch's scripts are in first, as the list goes with them; with no
+        # factory there yet (the bootstrap), .kcfactory/ first, as the scripts below.
+        if git cat-file -e "$D:factory/fcore.py" 2>/dev/null && ! git cat-file -e "$D:.kcfactory/fcore.py" 2>/dev/null
+        then OF=factory; else OF=.kcfactory; fi
+        FACTORY_REQUIREMENTS=""
+        for f in "$OF" .kcfactory factory; do
+          [ -f "$PWD/$f/requirements-ci.txt" ] && { FACTORY_REQUIREMENTS="$PWD/$f/requirements-ci.txt"; break; }
+        done
+        [ -z "$FACTORY_REQUIREMENTS" ] \
+          || echo "factory: packages from this merge request's copy ($FACTORY_REQUIREMENTS), as $D has none yet"
+      else
+        FACTORY_REQUIREMENTS=""
+      fi
+      if [ -z "$FACTORY_REQUIREMENTS" ]; then
+        echo "factory: $D has no requirements-ci.txt yet, and this merge request brings none it may" \
+             "install (one from a fork installs no list of its own): merge the factory's upgrade first."
+        exit 1
+      fi
+      export FACTORY_REQUIREMENTS
+      python3 -I -m pip install --quiet --disable-pip-version-check --require-hashes -r "$FACTORY_REQUIREMENTS"
+    - |
+      # By full refspec: asked for `main`, git fetches a TAG `main` when there is one and leaves
+      # the branch as the checkout had it, or absent, which would look like "no factory yet".
+      git fetch --quiet origin \
+        "+refs/heads/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" \
+        "+refs/heads/$CI_DEFAULT_BRANCH:refs/remotes/origin/$CI_DEFAULT_BRANCH"
+      export FACTORY_DIR="$(mktemp -d)"
+      # The full ref names: a tag or a branch named `origin/<branch>` must not stand in.
+      D="refs/remotes/origin/$CI_DEFAULT_BRANCH"
+      T="refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      # One folder per run, never a mix: a gated .kcfactory/ first, then factory/, then
+      # bootstrap. .kcfactory/ counts only when factory.yml's gate_paths list `.kcfactory/**` or
+      # `**`, read with a YAML parser and no factory code, so the candidate code never decides
+      # whether it is trusted. The copy lands in $FACTORY_DIR/factory/ whichever folder it is.
+      gated() { python3 -I -c 'import sys, yaml
+      try:
+          g = (yaml.safe_load(sys.stdin) or {}).get("gate_paths")
+      except Exception:
+          g = None
+      sys.exit(0 if isinstance(g, list) and (".kcfactory/**" in g or "**" in g) else 1)'; }
+      F=""
+      # The scripts always from the default branch: a feature branch is pushed by the crew.
+      if git cat-file -e "$D:.kcfactory/fcore.py" 2>/dev/null && git show "$D:factory.yml" 2>/dev/null | gated; then
+        F=.kcfactory
+      elif git cat-file -e "$D:factory/fcore.py" 2>/dev/null && git cat-file -e "$D:factory.yml" 2>/dev/null; then
+        F=factory
+      fi
+      if [ -n "$F" ]; then
+        # The packages of the same folder as the scripts, from the same branch (#707).
+        RF="$(mktemp)"
+        if git show "$D:$F/requirements-ci.txt" > "$RF" 2>/dev/null && ! cmp -s "$RF" "${FACTORY_REQUIREMENTS:-/dev/null}"; then
+          python3 -I -m pip install --quiet --disable-pip-version-check --require-hashes -r "$RF"
+          echo "factory: packages of $F/ from $D"
+        fi
+        git archive --prefix=factory/ "$D:$F" | tar -x -C "$FACTORY_DIR"
+        git show "$T:factory.yml" > "$FACTORY_DIR/factory.yml" 2>/dev/null \
+          || git show "$D:factory.yml" > "$FACTORY_DIR/factory.yml"
+        echo "factory: scripts from $D in $F/, rules from $D made stricter by $T"
+      else
+        # The merge request's own copy is about to run, in jobs that hold KIRO_API_KEY: only from
+        # this project, never from a fork (the author check above, #707).
+        if [ "${CI_MERGE_REQUEST_SOURCE_PROJECT_ID:-${CI_PROJECT_ID:-}}" != "${CI_PROJECT_ID:-}" ]; then
+          echo "factory: $D has no factory yet, and a merge request from a fork never runs its own copy." \
+               "Open the merge request that adds the factory from a branch of this project."
+          exit 1
+        fi
+        F=factory
+        if [ -f .kcfactory/fcore.py ] && gated < factory.yml; then F=.kcfactory; fi
+        echo "factory: not on $D yet, using this merge request's copy in $F/ (bootstrap)"
+        mkdir -p "$FACTORY_DIR/factory"
+        cp -r "$F/." "$FACTORY_DIR/factory/"
+        cp factory.yml "$FACTORY_DIR/"
+      fi
+      export FACTORY_FOLDER="$F"
+      git show "$D:factory.yml" > "$FACTORY_DIR/default-factory.yml" 2>/dev/null \
+        || cp "$FACTORY_DIR/factory.yml" "$FACTORY_DIR/default-factory.yml"
+
+factory-tier:
+  extends: .factory-base
+  script:
+    - python3 "$FACTORY_DIR/factory/tier.py" "$FACTORY_DIR/factory.yml" "$FACTORY_DIR/default-factory.yml" > factory.env
+    - cat factory.env
+  artifacts:
+    reports:
+      dotenv: factory.env
+
+factory-docs:
+  extends: .factory-base
+  # FACTORY_IN_SCOPE from factory-tier: with scope.mode own, a merge request outside the
+  # factory's stream skips (green, `[FACTORY-SKIPPED]`) and gets no new red job.
+  needs: [factory-tier]
+  allow_failure:
+    exit_codes: [3]
+  script:
+    # The merge request's docs and area map, checked against the baseline on the target branch.
+    # Build-output paths the docs cite go into factory.yml `docs_allow`, not the baseline.
+    - |
+      # --base only where the default branch's script has it (#119); a line citation into a
+      # changed file is a warning until this repository's docs cite names (--line-citations fail).
+      cite=(); if python3 "$FACTORY_DIR/factory/docs_gate.py" --help | grep -q -- --line-citations; then
+        cite=(--base "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}"); fi
+      python3 "$FACTORY_DIR/factory/docs_gate.py" --root . --config factory.yml --baseline "$FACTORY_DIR/factory/docs-baseline.txt" ${cite[@]+"${cite[@]}"}
+
+# #240: the repo_wide tests (the tests marked `repo_wide`) on this merge request merged into its
+# target as the target is now. A test or a rule that reached the target after this branch's
+# pipeline ran is checked before the merge. The merger merges only when the newest run of this
+# job passed and its `[FACTORY-MERGE-BASE] <head> <target sha>` line names the target's current
+# head. When the target moved, the merger retries this one job (the head, its approval and its
+# reviews stay as they are). A repository without this job merges as before.
+# It runs the merge request's code, so it is NOT in the `factory` environment: none of the
+# factory's credentials reach it. FACTORY_REPO_WIDE_SETUP (a CI/CD variable) installs what the
+# tests need; without it requirements-dev.txt, else the factory's hashed requirements-ci.txt
+# (pytest and the CI tools, #622). FACTORY_REPO_WIDE_PATHS: where pytest looks (default: its own
+# configuration).
+# #301: `pytest -m repo_wide` imports every test module to read its marks, so in a repository
+# whose tests need packages this job did not install it stopped at collection. So the job first
+# lists the tracked test files (test_*.py, *_test.py, conftest.py; not .kcfactory/) that name
+# `repo_wide`. None: one line, and a pass, with nothing installed or imported. Some, and no
+# conftest.py among them: pytest gets those files only. A conftest.py that names the marker
+# (it may mark tests itself): pytest's own selection, as before.
+repo-wide-merge:
+  extends: .factory-mr-only
+  stage: test
+  image: public.ecr.aws/docker/library/python:3.12-bookworm
+  needs: []
+  # Its own, never the repository's `default: before_script` (#185).
+  before_script: []
+  variables:
+    GIT_DEPTH: "0"
+    FACTORY_REPO_WIDE_PATHS: ""
+  script:
+    - |
+      set -euo pipefail
+      T="refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      git fetch --quiet origin "+refs/heads/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:$T"
+      TARGET=$(git rev-parse "$T")
+      echo "[FACTORY-MERGE-BASE] $CI_COMMIT_SHA $TARGET"
+      git -c user.name=factory -c user.email=factory@example.invalid merge --quiet --no-edit "$TARGET" ||
+        { echo "repo-wide-merge: ${CI_COMMIT_SHA:0:8} does not merge cleanly into $CI_MERGE_REQUEST_TARGET_BRANCH_NAME at ${TARGET:0:8}"; exit 1; }
+      # #495: one pytest run for each of FACTORY_REPO_WIDE_PATHS (none: one run, pytest's own
+      # configuration): two test folders may hold modules of one name, which a single run refuses.
+      read -ra WHERE <<< "${FACTORY_REPO_WIDE_PATHS:-}"; [ "${#WHERE[@]}" -gt 0 ] || WHERE=("")
+      SELECTS=()
+      for P in "${WHERE[@]}"; do
+        MARKED=$(git ls-files -- $P | grep -v '^\.kcfactory/' |
+          grep -E '(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$' | tr '\n' '\0' | xargs -0 -r grep -l 'repo_wide' -- || true)
+        [ -n "$MARKED" ] || continue
+        if printf '%s\n' "$MARKED" | grep -qE '(^|/)conftest\.py$'; then SELECTS+=("$P")
+        else SELECTS+=("$(printf '%s\n' "$MARKED" | tr '\n' ' ')"); fi
+      done
+      if [ "${#SELECTS[@]}" = 0 ]; then
+        echo "repo-wide-merge: no test is marked repo_wide in this repository; nothing to run on the merge result"
+        exit 0
+      fi
+      if [ -n "${FACTORY_REPO_WIDE_SETUP:-}" ]; then sh -c "$FACTORY_REPO_WIDE_SETUP"
+      elif [ -f requirements-dev.txt ]; then python3 -I -m pip install -q --disable-pip-version-check -r requirements-dev.txt
+      else
+        # pytest at its exact version and hashes (#622), from the merge result's copy.
+        R=.kcfactory/requirements-ci.txt; [ -f "$R" ] || R=factory/requirements-ci.txt
+        python3 -I -m pip install -q --disable-pip-version-check --require-hashes -r "$R"
+      fi
+      rc=0
+      for SELECT in "${SELECTS[@]}"; do
+        # Node ids from the repository's root, so the merger's refusal names the file (#495);
+        # `p`: the run lists each test it ran.
+        root=(); [ -z "$SELECT" ] || root=(--rootdir "$PWD")
+        # No -I: this runs the code of the merge request (its tests), in a job with no factory credentials (#640).
+        r=0; python3 -m pytest -q -rfEp -m repo_wide ${root[@]+"${root[@]}"} $SELECT || r=$?
+        # 5: no test is marked repo_wide here; nothing to check on the merge result.
+        if [ "$r" = 5 ]; then echo "repo-wide-merge: no repo_wide tests in ${SELECT:-this repository}"; r=0; fi
+        [ "$r" = 0 ] || rc=$r
+      done
+      exit "$rc"
+
+.factory-ai-review:
+  extends: .factory-base
+  needs: [factory-tier]
+  # review.sh exits 3 when the tier does not need this review, or the merge request is out of
+  # the factory's scope (scope.mode own): the job shows as a warning and the pipeline stays green. The merger computes the tier on its own and accepts the skip only
+  # where factory.yml allows it.
+  # Exit 4 is an infrastructure failure (a lens did not run, the service throttled, or the review
+  # ran out of time, nothing found): one retry (GitLab 16.10+). A second exit 4 is allowed to fail
+  # too, so a project with
+  # "Pipelines must succeed" can still be merged (#99: GitLab refused !105's merge with 405): the
+  # merger reads the job's `infra` anchors and merges only while another review model passed on
+  # the same head; otherwise it asks a person to retry the job.
+  allow_failure:
+    exit_codes: [3, 4]
+  # No `when:` here: GitLab retries when EITHER `when` or `exit_codes` matches, so
+  # `when: [script_failure]` retried every BLOCK (exit 1) and a commit got two verdicts.
+  retry:
+    max: 1
+    exit_codes: [4]
+  timeout: 40m
+  artifacts:
+    when: always
+    # #605: 400 days, not a week: kiro-usage/ is the only copy of a review's cost on the code
+    # host, and the Factory Costs app may read it long after (it was installed later, or its
+    # gateway was off). GitLab keeps one archive per job, so .review/ is kept as long.
+    expire_in: 400 days
+    paths:
+      - .review/
+      - kiro-usage/   # credits and time of each review, read by the Factory Costs app
+
+# #612: the models run in the order of `review.models` (model_a is the list's first). model_b's
+# job starts after model_a's, also when it failed (`when: always`), and runs no model when
+# model_a blocked this head (review/waited.py): it prints `[FACTORY-WAITED] <head> <job>` and
+# ends with the allowed 3. The merger reads that as "blocked by the first review", and retries
+# model_b's job once that block is released.
+ai-review-{{model_a_slug}}:
+  extends: .factory-ai-review
+  script:
+    - bash "$FACTORY_DIR/factory/review/review.sh" "{{model_a}}"
+
+ai-review-{{model_b_slug}}:
+  extends: .factory-ai-review
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: always          # also after a first review that blocked: it says it waited
+  needs:
+    - factory-tier
+    - job: ai-review-{{model_a_slug}}
+      artifacts: false      # its .review/ is not this job's
+  variables:
+    FACTORY_REVIEW_FIRST: ai-review-{{model_a_slug}}
+  script:
+    - bash "$FACTORY_DIR/factory/review/review.sh" "{{model_b}}"
+
+# The review as a note on the merge request: a new note per review model and round, the earlier
+# rounds folded (.kcfactory/review/publish.py). This job may write, so it gets no KIRO_API_KEY or
+# FACTORY_READ_TOKEN (its environment is `factory-comment`, not `factory`) and nothing of the
+# merge request: no checkout, publish.py from the default branch, the review as an artifact it
+# reads as data. Without FACTORY_COMMENT_TOKEN, or before the default branch has publish.py, it
+# posts nothing and stays green; it is allowed to fail, and the merger does not count it. With no
+# checkout the job's folder can hold what an earlier job left there: publish.py takes a result
+# only for this commit and says PASS only when GitLab reports the review job as succeeded.
+# As for `factory`: a merge request that edits .gitlab-ci.yml can declare `factory-comment` in
+# its own pipeline and read the token, and then write notes as that account, a forged review
+# note included. On Premium make `factory-comment` a protected environment too. The note
+# informs; the jobs decide.
+.factory-review-comment:
+  stage: test
+  image: public.ecr.aws/docker/library/python:3.12-bookworm
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: always          # also after a review that blocked
+  allow_failure: true
+  interruptible: true       # a newer pipeline may cancel it
+  timeout: 5m
+  environment:
+    name: factory-comment
+    action: prepare
+  variables:
+    GIT_STRATEGY: none      # no checkout of the merge request
+  # Not .factory-base, so its own: without it GitLab runs the repository's `default:
+  # before_script` here, which may need tools this image lacks (#185: `node: command not found`).
+  before_script: []
+  script:
+    - |
+      set -euo pipefail
+      SRC="$(mktemp -d)"
+      git init --quiet "$SRC"
+      # refs/heads/ in full: a tag named like the default branch must not be what is fetched.
+      git -C "$SRC" fetch --quiet --depth 1 "$CI_REPOSITORY_URL" "refs/heads/$CI_DEFAULT_BRANCH"
+      # The folder as in .factory-base: a gated .kcfactory/, else factory/, never a mix.
+      F=factory
+      if git -C "$SRC" cat-file -e FETCH_HEAD:.kcfactory/fcore.py 2>/dev/null; then
+        # PyYAML at its exact version and hashes (#622), from the default branch: this job has
+        # no checkout of the merge request.
+        if ! python3 -I -c 'import yaml' 2>/dev/null; then
+          if ! git -C "$SRC" show FETCH_HEAD:.kcfactory/requirements-ci.txt > "$SRC.req" 2>/dev/null; then
+            echo "factory: $CI_DEFAULT_BRANCH has no .kcfactory/requirements-ci.txt yet: no comment"
+            exit 0
+          fi
+          python3 -I -m pip install --quiet --disable-pip-version-check --require-hashes -r "$SRC.req"
+        fi
+        if git -C "$SRC" show FETCH_HEAD:factory.yml 2>/dev/null | python3 -I -c 'import sys, yaml
+      try:
+          g = (yaml.safe_load(sys.stdin) or {}).get("gate_paths")
+      except Exception:
+          g = None
+      sys.exit(0 if isinstance(g, list) and (".kcfactory/**" in g or "**" in g) else 1)'; then
+          F=.kcfactory
+        fi
+      fi
+      if ! git -C "$SRC" cat-file -e "FETCH_HEAD:$F/review/publish.py" 2>/dev/null; then
+        echo "factory: $CI_DEFAULT_BRANCH has no $F/review/publish.py yet: no comment"
+        exit 0
+      fi
+      FACTORY_DIR="$(mktemp -d)"
+      git -C "$SRC" archive --prefix=factory/ "FETCH_HEAD:$F" | tar -x -C "$FACTORY_DIR"
+      python3 -I "$FACTORY_DIR/factory/review/publish.py" --model "$FACTORY_REVIEW_MODEL" --dir "$CI_PROJECT_DIR"
+
+review-comment-{{model_a_slug}}:
+  extends: .factory-review-comment
+  needs:
+    - job: ai-review-{{model_a_slug}}
+      artifacts: true
+  variables:
+    FACTORY_REVIEW_MODEL: "{{model_a}}"
+
+review-comment-{{model_b_slug}}:
+  extends: .factory-review-comment
+  needs:
+    - job: ai-review-{{model_b_slug}}
+      artifacts: true
+  variables:
+    FACTORY_REVIEW_MODEL: "{{model_b}}"

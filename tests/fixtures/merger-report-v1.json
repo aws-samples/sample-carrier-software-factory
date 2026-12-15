@@ -1,0 +1,190 @@
+{
+  "gitlab_waiting_for_approval": {
+    "summary": "merger: merged none; refused !7: T2 (Small addition) is not merged alone: a person approves the merge request (#1 is T2); every other rule holds, so it would merge on that approval",
+    "actions": [
+      "refused !7: T2 (Small addition) is not merged alone: a person approves the merge request (#1 is T2); every other rule holds, so it would merge on that approval"
+    ],
+    "report": {
+      "version": 1,
+      "default_branch": "main",
+      "waiting": [
+        {
+          "number": 7,
+          "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "target": "main",
+          "reason": "approval",
+          "url": "https://git.example/gitlab/grp/app/-/merge_requests/7",
+          "title": "Fix the counter"
+        }
+      ],
+      "merged": [],
+      "blocked": []
+    }
+  },
+  "gitlab_merged_into_default": {
+    "summary": "merger: merged !7@aaaaaaaa",
+    "actions": [
+      "merged !7@aaaaaaaa"
+    ],
+    "report": {
+      "version": 1,
+      "default_branch": "main",
+      "waiting": [],
+      "merged": [
+        {
+          "number": 7,
+          "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "target": "main",
+          "merge_commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "closes": [
+            1
+          ],
+          "by": "merger-bot",
+          "at": "2026-01-04T05:06:07Z"
+        }
+      ],
+      "blocked": []
+    }
+  },
+  "gitlab_merged_into_feature": {
+    "summary": "merger: merged !7@aaaaaaaa",
+    "actions": [
+      "merged !7@aaaaaaaa"
+    ],
+    "report": {
+      "version": 1,
+      "default_branch": "main",
+      "waiting": [],
+      "merged": [
+        {
+          "number": 7,
+          "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "target": "feature/glossary",
+          "merge_commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "closes": [
+            1
+          ],
+          "by": "merger-bot",
+          "at": "2026-01-04T05:06:07Z"
+        }
+      ],
+      "blocked": []
+    }
+  },
+  "gitlab_feature_waits_for_approval": {
+    "summary": "merger: merged none; refused !7: merges feature branch feature/glossary into main: only a person ships a whole feature, approve the merge request",
+    "actions": [
+      "refused !7: merges feature branch feature/glossary into main: only a person ships a whole feature, approve the merge request"
+    ],
+    "report": {
+      "version": 1,
+      "default_branch": "main",
+      "waiting": [
+        {
+          "number": 7,
+          "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "target": "main",
+          "reason": "approval",
+          "url": "https://git.example/gitlab/grp/app/-/merge_requests/7",
+          "title": "Fix the counter"
+        }
+      ],
+      "merged": [],
+      "blocked": []
+    }
+  },
+  "github_waiting_for_approval": {
+    "summary": "merger: merged none; refused #7: T2 (Small addition) is not merged alone: a person approves the pull request (#1 is T2); every other rule holds, so it would merge on that approval",
+    "actions": [
+      "refused #7: T2 (Small addition) is not merged alone: a person approves the pull request (#1 is T2); every other rule holds, so it would merge on that approval"
+    ],
+    "report": {
+      "version": 1,
+      "default_branch": "main",
+      "waiting": [
+        {
+          "number": 7,
+          "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "target": "main",
+          "reason": "approval",
+          "url": "https://github.com/grp/app/pull/7",
+          "title": "Fix the counter"
+        }
+      ],
+      "merged": [],
+      "blocked": []
+    }
+  },
+  "github_merged_into_default": {
+    "summary": "merger: merged #7@aaaaaaaa",
+    "actions": [
+      "merged #7@aaaaaaaa"
+    ],
+    "report": {
+      "version": 1,
+      "default_branch": "main",
+      "waiting": [],
+      "merged": [
+        {
+          "number": 7,
+          "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "target": "main",
+          "merge_commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "closes": [
+            1
+          ],
+          "by": "merger-bot[bot]",
+          "at": "2026-01-04T05:06:07Z"
+        }
+      ],
+      "blocked": []
+    }
+  },
+  "github_merged_into_feature": {
+    "summary": "merger: merged #7@aaaaaaaa",
+    "actions": [
+      "merged #7@aaaaaaaa"
+    ],
+    "report": {
+      "version": 1,
+      "default_branch": "main",
+      "waiting": [],
+      "merged": [
+        {
+          "number": 7,
+          "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "target": "feature/glossary",
+          "merge_commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "closes": [
+            1
+          ],
+          "by": "merger-bot[bot]",
+          "at": "2026-01-04T05:06:07Z"
+        }
+      ],
+      "blocked": []
+    }
+  },
+  "github_feature_waits_for_approval": {
+    "summary": "merger: merged none; refused #7: merges feature branch feature/glossary into main: only a person ships a whole feature, approve the pull request",
+    "actions": [
+      "refused #7: merges feature branch feature/glossary into main: only a person ships a whole feature, approve the pull request"
+    ],
+    "report": {
+      "version": 1,
+      "default_branch": "main",
+      "waiting": [
+        {
+          "number": 7,
+          "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "target": "main",
+          "reason": "approval",
+          "url": "https://github.com/grp/app/pull/7",
+          "title": "Fix the counter"
+        }
+      ],
+      "merged": [],
+      "blocked": []
+    }
+  }
+}

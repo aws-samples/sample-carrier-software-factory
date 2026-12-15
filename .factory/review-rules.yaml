@@ -1,0 +1,40 @@
+# Review rules (#156). The AI review reads this file from the target branch and gives each lens
+# the rules whose `paths` match a changed file (and whose `regex`, when set, matches an added
+# line). A finding made under a rule names its `id`; under `blocking: false` it never blocks.
+# Add a rule only for a defect of its kind that has shipped or been caught here, and name that
+# case (`#<issue>`, `!<merge request>` or a commit). Keys and checks: review/repo_rules.py.
+# This is a gate path: a rule lands only through a merge request a person approves.
+rules:
+  - id: no-internal-names
+    paths: ["**"]
+    blocking: true
+    case: e3e4a2ef
+    rule: |
+      A change to what the bundle or the EE zip ships that names an internal tool or host: the
+      products are for external users (tests/test_no_internal_refs.py,
+      apps/issue-radar-ee/tests/install/test_no_internal_refs.py).
+      Allowed, do not flag: names in files the bundle does not ship (factory.yml, .factory/,
+      CI files), and the guard tests' own lists of what they refuse.
+
+  - id: one-state-two-copies
+    paths: ["apps/issue-radar-ee/ui/**"]
+    blocking: false
+    case: "#142"
+    rule: |
+      The same state kept in two places and copied by hand in both directions: state to address
+      in one function, address back to state in another. Ask for one table that both directions
+      read.
+      Allowed, do not flag: a cache with one owner that only ever reads from the source, and a
+      value derived once from another and never written back.
+
+  - id: timer-is-not-a-signal
+    paths: ["apps/**"]
+    blocking: false
+    case: "#142"
+    regex: "(?i)(setTimeout\\s*\\(|SETTLE|_MS\\s*=\\s*\\d|time\\.sleep\\s*\\(|asyncio\\.sleep\\s*\\()"
+    rule: |
+      Product code that waits a fixed time for another part to catch up (`SETTLE_MS = 500`, a
+      sleep before reading what another task writes) in place of the event that says it did.
+      Ask for the event, the promise or the state change to wait on.
+      Allowed, do not flag: a delay that is the product's behaviour (a debounce, a toast that
+      hides after N seconds, a retry back-off), and test code.

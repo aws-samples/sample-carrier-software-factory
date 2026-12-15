@@ -1,0 +1,53 @@
+# factory.yml for an Issue Radar EE test project, seeded by testenv/stand-seed.sh.
+# Rules: factory/schema.md in kirocrew-factory-installer. The merger reads this file
+# from the default branch only; it is a gate path, so a change needs ee-operator's
+# approval.
+#
+# One tier, T1, never merged alone (automerge: false): ee-operator approves, then
+# the factory merger (run with the merger's group access token) merges. No AI review on the test projects.
+
+version: 1
+
+forge:
+  kind: gitlab
+  url: {{url}}
+  project: {{project}}
+
+default_branch: main
+
+humans: [ee-operator]
+# The bots of crew Alpha's and the triager's group access tokens: every active one,
+# so a gateway still on an older token keeps being recognised.
+crew: [{{crew_bots}}]
+triager: [{{triager_bots}}]
+
+checks:
+  check: {job: check}
+
+tiers:
+  T1:
+    title: Fix
+    label: "tier::1"
+    checks: [check]
+    automerge: false
+    triage: |
+      The code contradicts DOCUMENTED behaviour, and the fix brings it back. Documented
+      means a line in the README, the docs, a test, or a docstring; the triage comment
+      quotes that line (Spec: `file:line` "quote"). No line to quote: not T1.
+      Behaviour nobody documented is presumed intended.
+    examples:
+      - "A function returns the wrong value; a test in the repository asserts the right one"
+      - "A documented command-line flag is ignored; the README line names the flag and what it does"
+      - "An error message differs from the one a doc quotes word for word"
+
+triage:
+  when_unsure: higher
+
+gate_paths:
+  - factory.yml
+  - "factory/**"
+  - .gitlab-ci.yml
+  - AGENTS.md
+  - "**/AGENTS.md"
+  - ".kiro/**"
+  - ".issue-radar-ee/**"

@@ -1,0 +1,59 @@
+# probe-state-move.out of the tester's run for #310, 2026-11-22, 22:40 to 23:28 UTC.
+# Lines that start with '#' are the tester's; every other line is the probe's own, as it wrote it.
+# THIS RUN HAD NO macOS FACTORY HOME IN USE AND NO CROSSING (the comment on #310 says why):
+#   the used home is a Linux one, and P1, P3, P7, P11, P14 have no answer of the probe.
+#
+# The used home, on stand machine B (Amazon Linux 2023, python3 3.9.25): --home /home/ec2-user/ir-ee-probe-310/factory
+#   bundle e2d5fa0b9d4c (the one that was on B), core kirocrew 0.12.1, one stand repository, one crew
+#   Alpha (c_077c4a5e), ten crew turns, memory entries, one dummy vault entry.
+#
+# Run 1, probe at 98164677, --only P2,P5,P10,P16
+  · P2 memory.db 84.0 KB; 2 named stores, 180.7 KB; config.json binds 1 stores, 2 members with a memory_store
+P2: named stores: memory.db 84.0 KB, named stores 180.7 KB in 2 folders; config.json binds 1 store to a member (member-mate-172118c122504105b9010ac08eecb520)
+  · P5 tables with 'lesson' in memory.db: none; lessons.jsonl: 0 lines
+P5: no learned rule in this home: memory.db has no table for them and there is no lessons.jsonl line
+P10: yes: skills/ 250 files; member-records/ 2 files
+  · P16 credential kinds in the radar's config: none
+P16: no credential at all is set in this home's radar config
+# by hand, P2: the answer goes by file size and does not count memory.db-wal. The rows of this home's crew
+#   turns are in memory.db (semantic_memory 18, episodic_memories 8, memory_events 28); memory_stores/ holds
+#   the core's own member (member-mate-...) and .member-backups.
+# by hand, P16: the probe reads apps/issue-radar-ee/data/config.json, which has no `credentials` here; this
+#   home keeps them in data/roles.json: 5 credentials, all of kind file (GET /credentials says the same).
+#
+# Run 2, probe at 98164677, --only P8 (worktree moved aside while the factory was stopped; window 23:15:05 UTC on)
+  · P8 38 new entries of Alpha since the move: ['background/completed', 'context/composed', 'context/measured', 'message/received', 'message/sent', 'radar/recorded', 'step/completed', 'step/started', 'tool/called', 'tool/completed', 'turn/completed', 'turn/started']
+P8: made it again: the crew's agent saw that the folder was gone ("Worktree vanished again; re-create it"), ran git worktree prune, git fetch and git worktree add from the pushed branch in its worktree root, made the change, pushed, answered on the merge request and wrote its ledger; it asked nothing and did not stop, and said so only in its chat answer, not on the code host. The runtime did not make the folder: it was still missing when the turn started. The window also holds the turn after Resume (a shell wait that did not need the folder). Nothing unpushed was in the folder moved aside (38 log entries in that turn)
+#
+# Run 3, probe at 98164677, --only P9 (Hard stop 23:11:22, Resume 23:15:08 UTC, the person's request waiting)
+  · P9 Alpha 5 s
+P9: the first crew after 5 s, the last after 5 s
+# by hand, P9: the first log entry came 6.4 s after the Resume call; an earlier Stop (23:00:33) and Resume
+#   (23:04:59): 10.1 s. No crew turn while stopped, 4 min 30 s with a request waiting. One crew, a gateway
+#   that was not moved.
+#
+# Run 4, probe at 98164677, --only P15 (Hard stop 23:26:17 UTC, 48 s into a turn that ran `sleep 150`)
+  · P15 Alpha: 13 entries in the stopped turn (1 of a ledger), 0 after the Hard stop: []; the step: '`23:25` starting the third clock check requested on the MR'
+P15: yes: the stopped turn's ledger entries are in the crew log (1 of 13 entries of that turn; 0 entries after the stop)
+#
+# Run 5, probe at ddbde341 (P12 is the same code in 98164677; its count line is the old, blind one), --only P12
+  · P12 entries since the first send: 0, since the second: 0
+P12: 62.9 s after sending, and only when the long action (sleep 100) and its turn had ended: the message started the next turn, it did not reach the running one; the send answered requeued ({"ok": true, "queued": true, "queue_id": ...}); sent 51 s into the turn; on a stopped gateway a requeued message leaves: nothing is left waiting: the message is in the chat with the crew's answer. Sent 10 s after Stop (ee-config gateway stop, "stopped": true), it was not queued or held (the send answered {"ok": true, "slot": ..., "mid": ...}); the crew took a turn at once on the stopped factory and answered in 3 s
+#
+# Run 6, probe at 98164677, --only P7,P14,P1,P3,P11 with no --to: the tester has no ssh from the Mac to B
+P7: unknown: needs --to <ssh host>:<Linux factory home>
+P14: unknown: needs --to <ssh host>:<Linux factory home>
+P1: unknown: needs --to <ssh host>:<Linux factory home>
+P3: unknown: needs --to <ssh host>:<Linux factory home>
+P11: unknown: needs --to <ssh host>:<Linux factory home>
+# by hand, P7 (the probe's own reading code, run on B over SSM on the fresh home, before any use):
+#   yes: 4 rows in 2 tables of memory.db (schema_version 3, memory_events 1), 2 named stores
+# by hand, P14 first half (the same reading): a fresh home has a vault (empty). Second half: not tried.
+#
+# Run 7, probe at ddbde341 (P4, P13, P6 are the same code in 98164677), on the owner's Mac in an agent's shell:
+#   --home ~/ir-ee-probe-310/factory (v0.2.2, installed, NEVER STARTED: launchctl bootstrap
+#   fails there), --sandbox-home ~/ir-ee-probe-310/sandbox (v0.2.2, on the trial factory's core,
+#   started as a plain process by install.sh's own fallback).  --only P4,P13,P6
+P6: no: there is no ~/ir-ee-probe-310/sandbox-core; the sandbox runs on the core of ~/ir-ee-probe-310/factory-core/bin/kirocrew; kirocrew snapshot runs against the sandbox home
+P4: yes: ran: exit 0, the listing was empty (crew-log/sessions exists; no crew ever ran in this never-started home). Run from a worker session of the own gateway in its agent sandbox on macOS, not typed in a chat
+P13: yes: ran: exit 0, listed an empty folder. The home never started, so the tester made an empty .vault first (a started fresh home has one, empty); no secrets.enc was there to read. Same worker session of the own gateway on macOS

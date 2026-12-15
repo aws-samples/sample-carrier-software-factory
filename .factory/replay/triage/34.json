@@ -1,0 +1,12 @@
+{
+ "number": 34,
+ "title": "The design chat button stays on 'Opening…' and never opens the chat",
+ "body": "On an issue with a design tier, pressing \"Design in chat\" creates the chat (it shows in the sessions list, and its agent has answered), but the button keeps showing \"Opening…\" and the page stays on the issue.\n\n**Expected:** the new chat opens as soon as it exists, and the button leaves \"Opening…\".\n\nInvented for the replay (#265).",
+ "author": "ada",
+ "created_at": "2026-11-14T22:32:04.366Z",
+ "comments": [],
+ "triaged_at": "2026-11-14T22:34:13.379Z",
+ "triaged": "T1",
+ "tier": "T1",
+ "tier_why": "is T1"
+}

@@ -1,0 +1,135 @@
+/* design-system/tokens.css
+ * Factory Costs: a calm operational dashboard for Kiro credit spend.
+ * Brand anchors from the repo house palette (docs/pippin-style.md):
+ * ink #232F3E, accent #ED7100, muted #5F6B7A, paper #E9EDF2, link #00777A.
+ * Source of truth for every derived file (design-tokens.json, tailwind-v4.css,
+ * components.manifest.json, ui/src/tokens.css). Chart colors were validated with
+ * the dataviz palette validator; contrast ratios are listed in DESIGN.md.
+ */
+
+:root {
+  /* Surface */
+  --bg: #F2F4F7;
+  --surface: #FFFFFF;
+  --surface-warm: #E9EDF2;
+  /* Foreground */
+  --fg: #232F3E;
+  --fg-2: #3A4656;
+  --muted: #5F6B7A;
+  --meta: #5F6B7A;
+  /* Border */
+  --border: #D5DCE4;
+  --border-soft: #E9EDF2;
+  /* Accent: the single focal signal (today's spend, the burn line, primary action) */
+  --accent: #ED7100;
+  --accent-on: #1B2532;
+  --accent-hover: #F5852A;
+  --accent-active: #FF8F33;
+  /* Semantic state, text-safe on --surface (>= 4.5:1) */
+  --success: #00777A;
+  --warn: #8A5A00;
+  --danger: #B42318;
+  /* Typography */
+  --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 32px;
+  --text-4xl: 40px;
+  --leading-body: 1.5;
+  --leading-tight: 1.15;
+  --tracking-display: -0.01em;
+  /* Spacing (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --section-y-desktop: 24px;
+  --section-y-tablet: 20px;
+  --section-y-phone: 16px;
+  /* Radius: matches the Kiro Crew host (6 / 8 / 12) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+  /* Elevation: ring-first, one whisper shadow */
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 1px 2px rgba(35, 47, 62, 0.06), 0 4px 12px rgba(35, 47, 62, 0.06);
+  --focus-ring: 0 0 0 3px rgba(237, 113, 0, 0.35);
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Layout */
+  --container-max: 1440px;
+  --container-gutter-desktop: 24px;
+  --container-gutter-tablet: 20px;
+  --container-gutter-phone: 16px;
+
+  /* C-extensions (brand-specific, see DESIGN.md section 2) */
+  /* Chip and banner tints; --tag-bg-* is a schema-allowed prefix family */
+  --tag-bg-hot: #FEF4EB;
+  --tag-bg-ok: #E6F2F2;
+  --tag-bg-dim: #E9EDF2;
+  --tag-bg-warn: #FDF3DC;
+  --tag-bg-danger: #FDECEA;
+  --accent-text: #9A4A00;
+  /* Categorical chart slots, fixed order, never cycled */
+  --chart-1: #008F96;
+  --chart-2: #ED7100;
+  --chart-3: #5A62C8;
+  --chart-4: #8C8C00;
+  --chart-5: #C24F8A;
+  --chart-6: #7A5FD0;
+  --chart-other: #9AA7B4;
+  --chart-grid: #E9EDF2;
+  --chart-axis: #5F6B7A;
+}
+
+/* Dark mode: its own steps, validated against the dark surface (#18212C). */
+:root[data-theme="dark"] {
+  --bg: #111821;
+  --surface: #18212C;
+  --surface-warm: #1F2935;
+  --fg: #E6EBF0;
+  --fg-2: #C5CDD6;
+  --muted: #9AA7B4;
+  --meta: #9AA7B4;
+  --border: #2C3746;
+  --border-soft: #222C38;
+  --accent: #F08A24;
+  --accent-on: #111821;
+  --accent-hover: #F59A3C;
+  --accent-active: #E07A12;
+  --success: #3CC4C7;
+  --warn: #E5B455;
+  --danger: #F2837A;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25);
+  --focus-ring: 0 0 0 3px rgba(240, 138, 36, 0.45);
+  --tag-bg-hot: rgba(240, 138, 36, 0.16);
+  --tag-bg-ok: rgba(60, 196, 199, 0.14);
+  --tag-bg-dim: rgba(154, 167, 180, 0.14);
+  --tag-bg-warn: rgba(229, 180, 85, 0.16);
+  --tag-bg-danger: rgba(242, 131, 122, 0.16);
+  --accent-text: #FFB46B;
+  --chart-1: #109499;
+  --chart-2: #DB6A10;
+  --chart-3: #6E74DC;
+  --chart-4: #8E8E12;
+  --chart-5: #C95A94;
+  --chart-6: #8A72E0;
+  --chart-other: #5F6B7A;
+  --chart-grid: #222C38;
+  --chart-axis: #9AA7B4;
+}

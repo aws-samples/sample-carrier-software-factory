@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Install {{name}} · GitHub</title></head>
+<body>
+<h1>Install {{name}}</h1>
+<p>Install on your personal account {{owner}}</p>
+<form action="/apps/{{slug}}/installations" method="post">
+  <input type="radio" name="install_target" value="all" id="install_target_all" checked>
+  <label for="install_target_all">All repositories</label>
+  <input type="radio" name="install_target" value="selected" id="install_target_selected">
+  <label for="install_target_selected">Only select repositories</label>
+  <input type="text" aria-label="Select repositories" placeholder="Search for a repository">
+  <input type="hidden" name="repository" value="">
+  <div role="listbox">{{options}}</div>
+  <button type="submit">Install</button>
+</form>
+<script>
+  // The picker: a click on an option names the repository the form sends.
+  for (const o of document.querySelectorAll('[role="option"]')) {
+    o.addEventListener('click', () => { document.querySelector('input[name="repository"]').value = o.dataset.repo; o.setAttribute('aria-selected', 'true') })
+  }
+</script>
+</body></html>

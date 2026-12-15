@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Two-factor authentication · GitHub</title></head>
+<body>
+<h1>Two-factor authentication</h1>
+<form action="/sessions/two-factor" method="post">
+  <input type="hidden" name="return_to" value="{{return_to}}">
+  <label for="app_totp">Authentication code</label>
+  <input type="text" name="app_otp" id="app_totp" autocomplete="one-time-code" inputmode="numeric">
+  <p>Open your two-factor authenticator (TOTP) app or browser extension to view your authentication code.</p>
+  <button type="submit">Verify</button>
+</form>
+</body></html>

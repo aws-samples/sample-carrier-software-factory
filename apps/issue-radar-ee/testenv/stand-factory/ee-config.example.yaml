@@ -1,0 +1,59 @@
+# Issue Radar EE config for one seeded test project (docs/modules/config.md).
+#
+# testenv/stand-seed.sh renders this template once per project into its output
+# folder, next to the secrets.yaml it writes, as <binding>.yaml:
+#   {{url}}      the GitLab web address, e.g. https://gitlab.example
+#   {{host}}     its host name (must also be in the gateway's dashboard.gitlab_hosts)
+#   {{binding}}  stand-calc (ee-probe/calc) or beta-kaboo (ee-probe/ka-boo)
+#   {{project}}  the project path
+# Then: bin/ee-config plan <out>/<binding>.yaml && bin/ee-config apply <out>/<binding>.yaml
+#
+# No secret is in this file; every credential is a key of secrets.yaml (0600),
+# except the merger's: its token goes into Kiro Crew's secrets vault (dashboard
+# Settings -> Secrets, name IR_EE_MERGER_TOKEN), which crews cannot read.
+
+version: 1
+
+credentials:
+  stand-operator:   {kind: file, path: secrets.yaml, key: operator}
+  stand-automation: {kind: file, path: secrets.yaml, key: automation}
+  stand-crew-alpha: {kind: file, path: secrets.yaml, key: crew_alpha}
+  stand-triager:    {kind: file, path: secrets.yaml, key: triager}
+  stand-merger:     {kind: crew-vault, name: IR_EE_MERGER_TOKEN}   # Settings -> Secrets: secrets.yaml's merger key
+
+forges:
+  stand:
+    kind: gitlab
+    host: {{host}}
+    roles: {operator: stand-operator, automation: stand-automation}
+
+workspace_root: ~/ee-ws
+
+bindings:
+  - id: {{binding}}
+    forge: stand
+    project: {{project}}
+    tracker: {kind: forge}
+    roles: {triager: stand-triager, merger: stand-merger}
+    settings:
+      crew_writable_labels: ["tier::1"]
+    crews:
+      - name: Triage
+        role: triager
+        prompt_file: factory/triage-prompt.md
+        scope: "!tier::*"
+      - name: Alpha
+        credential: stand-crew-alpha
+        author: {name: EE Crew Alpha, email: crew-alpha@ee-probe.invalid}
+        scope: "tier::1"
+        model: auto
+    steps:
+      merger:
+        kind: command
+        # The merger needs PyYAML importable under -I: replace python3 with the absolute
+        # path of the gateway core's Python, which has it (on a factory gateway
+        # <home>-core/bin/python; installer merger/README.md, "In the repository", #463).
+        run: [python3, -I, factory/factory-merger.py, --once, --forge, gitlab,
+              --url, "{{url}}", --project, "{{project}}", --token-env, FACTORY_MERGER_TOKEN]
+        every_secs: 60
+        secrets: {FACTORY_MERGER_TOKEN: "role:merger"}

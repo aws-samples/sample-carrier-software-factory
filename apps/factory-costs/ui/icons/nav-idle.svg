@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <mask id="fc-cut">
+    <rect width="24" height="24" fill="white"/>
+    <circle cx="17.2" cy="16.8" r="5.3" fill="black"/>
+  </mask>
+  <g mask="url(#fc-cut)">
+    <path d="M6.5 3H15.5Q17 3 17 4.5V20.5L15 19L13 20.5L11 19L9 20.5L7 19L5 20.5V4.5Q5 3 6.5 3Z" fill="#85858D" fill-opacity="0.2" stroke="#85858D" stroke-width="1.6" stroke-linejoin="round"/>
+    <rect x="7.5" y="6.5" width="7" height="1.8" rx="0.9" fill="#0BA77A"/>
+    <rect x="7.5" y="10" width="5" height="1.8" rx="0.9" fill="#0BA77A" fill-opacity="0.8"/>
+    <rect x="7.5" y="13.5" width="3.2" height="1.8" rx="0.9" fill="#0BA77A" fill-opacity="0.8"/>
+  </g>
+  <circle cx="17.2" cy="16.8" r="4.1" fill="#0BA77A" fill-opacity="0.28" stroke="#0BA77A" stroke-width="1.6"/>
+  <circle cx="17.2" cy="16.8" r="1.4" fill="#0BA77A"/>
+</svg>

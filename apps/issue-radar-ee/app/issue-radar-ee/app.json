@@ -1,0 +1,36 @@
+{
+  "name": "issue-radar-ee",
+  "version": "0.1.6",
+  "displayName": "Issue Radar EE",
+  "description": "Fork of Issue Radar (KiroCrew main 2e648a709) shipped as a third-party app, extended for enterprise customers.",
+  "author": "kirocrew",
+  "iconPath": "assets/icon.png",
+  "iconPathDark": "assets/icon-dark.png",
+  "backend": {
+    "hooks": {
+      "routes": "backend.routes:register_routes",
+      "on_startup": "backend.hooks:on_startup",
+      "on_shutdown": "backend.hooks:on_shutdown"
+    }
+  },
+  "agentRoutes": ["GET /crew", "PUT /crew/work", "PUT /investigation"],
+  "permissions": {
+    "api": ["/api/apps/issue-radar-ee", "/api/apps/issue-radar-ee/*"],
+    "network": true,
+    "storage": true,
+    "workerAutoApprove": true
+  },
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {"route": "/apps/issue-radar-ee", "label": "Issue Radar EE", "icon": "Radar", "iconInactiveUrl": "icons/nav-idle.svg"}
+    ]
+  },
+  "notifications": {
+    "channels": [
+      {"id": "ci-failure", "name": "CI failures on my pull requests", "icon": "CircleX"},
+      {"id": "needs-you", "name": "A change needs you", "icon": "BellRing"},
+      {"id": "release", "name": "A new version of the factory is out", "icon": "PackageCheck"}
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+.DS_Store
+__pycache__/
+.venv/
+node_modules/
+dist/
+# The Factory Costs UI ships built, so installing the app needs no node.
+!apps/factory-costs/ui/dist/
+# The Issue Radar EE UI is committed built too (#409): apps/issue-radar-ee/tools/build-ui.sh
+# rebuilds it, and nothing is built with node on the person's machine.
+!apps/issue-radar-ee/app/issue-radar-ee/ui/dist/
+
+# The EE zip comes with the bundle (tools/build_bundle.py), never from git.
+/ee/
+
+# A build of carrier (the wheel its tests build with uv, #473): setuptools leaves these behind.
+carrier/build/
+*.egg-info/
+
+# Local runs of the tests and of factory/mirror.py
+.pytest_cache/
+.mirror-work/
+mirror-state.json
+.selected/

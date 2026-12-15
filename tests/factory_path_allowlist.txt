@@ -1,0 +1,147 @@
+# Lines that name `factory/` (not `.factory/`) and stay after the move to `.kcfactory/` (#75).
+# tests/test_no_internal_refs.py::test_every_factory_path_hit_is_on_the_allowlist fails on any other hit,
+# and on an entry that no longer matches. Two kinds of entry:
+#   @<glob><TAB><why>         every hit in these files stays (the package's source, a record, both layouts)
+#   <path><TAB><line>         one line, stripped, as `git grep` shows it
+# Search: git grep -n -P '(?<![.\w-])factory/'
+
+@factory/**	the package's own sources
+@merger/*.py	the merger's sources and its build
+@review/**	the review's sources and prompts, which name the package
+@tools/**	the install, upgrade, remove and bundle tools: both layouts
+@tests/**	tests of both layouts and of the package's sources
+@apps/**	Issue Radar EE reads both layouts (step 7) and its stand seeds a legacy copy
+@docs/designs/**	designs are records of their time
+@docs/runs/**	run reports are records
+@DESIGN.md	dated design notes are records
+@.factory/**	this repository's working copy and its replay cases
+@.gitlab-ci.yml	this repository's CI tests its own factory/ sources
+@.gitlab/**	this repository's test selection maps its own factory/ sources
+@.gitignore	local runs of the package's own factory/mirror.py
+@UPGRADE-NOTE.md	each release's note for the agent says how to upgrade from releases with the legacy layout
+@.kiro/**	steering about this package's own sources
+@factory.yml	this repository's rules: its factory/ is the package source (gate path, area, tier)
+@skills/repo-readiness/**	the readiness skill's copy of the package's link rules
+@docs/agent-readiness.md	this repository's readiness report: its factory/ is the source
+@docs/areas/factory-rules.md	the area doc of the package's factory/ sources
+@docs/areas/merger.md	the merger's build from the package's factory/ sources
+@docs/areas/readiness-skill.md	the readiness skill's copy of factory/docs_gate.py rules
+@docs/areas/replay.md	replay reads the package's factory/ sources
+@docs/areas/ci-and-test-selection.md	this repository's CI and selection of its factory/ sources
+@docs/areas/ai-review.md	the review uses the package's factory/forges.py
+@docs/areas/bundle-and-pins.md	the upgrade and remove tools: both layouts
+@docs/areas/factory-costs.md	the area doc of the package's factory-costs sources, run with its hashed requirements list (#636)
+
+AGENTS.md	**installed copy** in `.kcfactory/` (an older install: `factory/`, which its next upgrade
+AGENTS.md	as `factory/schema.md`, "How an issue and a merge request are written" says: `**Goal:**`
+AGENTS.md	moves), with the team's journal in `.kcfactory/journal/`. In this repository `factory/` is the
+AGENTS.md	| CI and test selection | `.gitlab-ci.yml`, `.factory/ci.gitlab.yml`, `.gitlab/`, `tools/test_budget.py`, `tools/selected-tests.sh`, `tools/selected_tests_map.py`, `requirements-dev.txt`, `factory/requirements-ci.txt`, `tools/requirements-ci.in`, `tests/conftest.py`, `tests/test_{ci_checks,ci_pins,ci_plan,ee_ui_trusted,map_update,selected_tests,test_budget,test_select,ui_select}.py` | [docs/areas/ci-and-test-selection.md](docs/areas/ci-and-test-selection.md) |
+AGENTS.md	| Factory rules (config, forges, tiers, docs gate, backlog, mirror) | `factory/`, `factory.yml`, `.factory/docs-baseline.txt`, `tools/code_host_markers.py`, `tests/test_{backlog,code_host_markers,docs_gate,forge_transport,mirror,scope,tier,tier_effects,tier_outlook}.py` | [docs/areas/factory-rules.md](docs/areas/factory-rules.md) |
+AGENTS.md	considered, Open questions and Code references, in that order (`factory/schema.md`, "The
+AGENTS.md	- Nothing that exists is renamed for this: `skills/kirocrew-factory/`, `factory.yml`, `factory/`,
+THIRD-PARTY-LICENSES.md	| pytest-xdist | `==3.8.0` (`factory/requirements-ci.txt`) | MIT | https://pypi.org/project/pytest-xdist/ | tests only, in CI |
+docs/architecture.md	([factory/schema.md](../factory/schema.md)).
+docs/architecture.md	- Into a user repository: the factory skill runs `tools/upgrade.py`, which installs `factory/`,
+docs/architecture.md	- The merger and the review both import `factory/fcore.py`; the merger ships as one generated
+docs/architecture.md	`[FACTORY-SKIPPED] <sha>` and the merger refuses it as a pass (`factory/fcore.py`, `check_mr`).
+docs/architecture.md	(`factory/fcore.py`).
+docs/architecture.md	- This repository runs its own factory from its own sources (`factory/`, `review/`, `merger/`)
+docs/architecture.md	factory keeps no database of its own (`merger/merger.py`, `factory/forges.py`).
+docs/architecture.md	of `factory/`) ([factory-skill.md](areas/factory-skill.md)).
+docs/architecture.md	those checks ([factory/schema.md](../factory/schema.md)).
+docs/areas/factory-skill.md	- **The package**: the factory's code a repository vendors as its installed copy in `.kcfactory/` (an older install: `factory/`), recorded in its `PACKAGE` file.
+docs/areas/factory-skill.md	- A person alone in `humans` on GitHub cannot approve a pull request they opened (GitHub refuses the author's approval), so the setup pull request and a design's last pull request get none: that person merges the setup pull request through the ruleset's bypass after `configure.md` step 5's by-hand check, and a design's last one once the merger's only refusal left is that approval (its note asks only for a person's approval: `needs a person's approval` or `only a person ships a whole feature`); a second person in `humans` removes the limit. Configure says so with the `humans` question, before the setup pull request opens; `go-live.md` steps 4 and 7b, `factory/schema.md`, the factory section of `AGENTS.md` and its template and `templates/design-prompt.md` say the same (`tests/test_design_texts.py::test_a_person_alone_on_github_merges_their_own_pull_request_through_the_bypass`).
+docs/areas/factory-skill.md	- Renaming a heading or renumbering a step: other files cite them by quoted name or number ("Upgrading the package", "Turning T1 automerge on", "go-live step 7"), and no check resolves quoted names (`grep -rn 'Turning T1 automerge on' factory skills`; its docstring lists links, anchors, paths and line citations, no quoted names (`factory/docs_gate.py`)).
+docs/areas/factory-skill.md	- Tier meanings are owned by [factory/schema.md](../../factory/schema.md#tiers); configure step 3 only says how to write them from history (`skills/kirocrew-factory/configure.md` step 3).
+docs/areas/factory-skill.md	- Used by: Factory rules and merger docs, which link its sections (`factory/schema.md`, `merger/README.md`, `factory/backlog.py`, `factory/mirror.py`).
+docs/areas/factory-skill.md	- Uses: Factory rules, through the `factory.yml` schema in [factory/schema.md](../../factory/schema.md) (`skills/kirocrew-factory/configure.md` step 2).
+docs/areas/factory-skill.md	- `cd <worktree> && timeout 900 uv run --with-requirements factory/requirements-ci.txt python -m pytest -q -p no:cacheprovider tests/test_tier_outlook.py tests/test_digest_prompt.py tests/test_tier_effects.py tests/test_templates.py tests/test_design_texts.py tests/test_publish.py tests/test_ee_permissions.py tests/test_bundle.py tests/test_journal.py tests/test_no_internal_refs.py`: every test that reads the skill, 266 passed and 2 skipped in about 9 s.
+docs/areas/templates.md	`requirements-ci.txt` (`factory/requirements-ci.txt` of the package, `.kcfactory/` in a
+docs/areas/templates.md	is ignored. The copy lands in `$FACTORY_DIR/factory/` whichever folder it was, and the job
+docs/areas/templates.md	or `**`, read with a YAML parser and no factory code), else `factory/`; an ungated `.kcfactory/`
+docs/areas/templates.md	repository, `factory/` in the legacy layout) with `--require-hashes`. Every job that holds the
+docs/areas/templates.md	schema, `factory/schema.md` (this package's source), where the template names
+docs/areas/templates.md	| `merge-request.md` | the merge request template of the forge (GitLab `.gitlab/merge_request_templates/Default.md`, GitHub `.github/pull_request_template.md`), with the six headings of `factory/schema.md`, "How an issue and a merge request are written" | configure step 5 (`skills/kirocrew-factory/configure.md`, "5. Open the merge request") | none |
+docs/areas/templates.md	- Every design has one shape, the same sections in the same order: in full in `factory/schema.md`, "The shape of a design", and in the design prompt's Stage 2; the factory section, `AGENTS.md` and EE's built-in design prompt name the sections and point there (`tests/test_design_texts.py::test_one_shape_for_a_design_in_the_schema_the_prompt_and_both_factory_sections`).
+docs/areas/templates.md	- `timeout 900 uv run --with-requirements factory/requirements-ci.txt python -m pytest -q -p no:cacheprovider tests/test_templates.py tests/test_design_texts.py tests/test_digest_prompt.py tests/test_journal.py tests/test_tier_outlook.py tests/test_tier_effects.py tests/test_upgrade.py tests/test_backlog.py tests/test_publish.py`: 299 tests, about 11 s (run on this tree).
+merger/README.md	`.kcfactory/factory-merger.py` (an older install: `factory/factory-merger.py`), next to `fcore.py` and `forges.py` (a gate path, so it changes
+merger/README.md	`factory/forges.py` (GitLab REST v4; GitHub REST plus one GraphQL query for review threads).
+merger/README.md	are `factory/fcore.py` (`check_mr`, tiers, config); the forge reads and writes are
+merger/README.md	that a person overrode after it ran (`factory/schema.md`, humans); without it the merger says
+merger/README.md	the checks of `factory/schema.md` (`checks`), with its one exception: a review job that ended
+skills/kirocrew-factory/SKILL.md	| **Legacy layout** | a target repository whose installed copy is still in `factory/`; its next upgrade moves it (`go-live.md`, "The move from `factory/`") |
+skills/kirocrew-factory/configure.md	- T5 (the factory's own rules, `factory/schema.md`) is only for a repository that carries the
+skills/kirocrew-factory/configure.md	A tier says what the change does to the product, not its size (`factory/schema.md`, tiers):
+skills/kirocrew-factory/configure.md	Fill `factory.yml` (schema in `factory/schema.md`) from the repository and the
+skills/kirocrew-factory/configure.md	On a branch `factory/setup-<date>`, titled "Set up the Carrier factory" (this title, never one you
+skills/kirocrew-factory/configure.md	everything in the package's `factory/` (with `schema.md` and
+skills/kirocrew-factory/configure.md	the highest tier there is (`factory/schema.md`, "The tier of a merge request"), which is then
+skills/kirocrew-factory/configure.md	the other forge's file does not count. It carries the headings of `factory/schema.md`,
+skills/kirocrew-factory/diagnose.md	- `factory.yml` on the default branch parses and matches `factory/schema.md`.
+skills/kirocrew-factory/diagnose.md	On a copy still in `factory/` the dry run also makes the move's checks
+skills/kirocrew-factory/diagnose.md	`--confirm-gateway none` (`go-live.md`, "The move from `factory/`"); it
+skills/kirocrew-factory/diagnose.md	`factory/`, `review/` and docs gate, and compare its
+skills/kirocrew-factory/diagnose.md	`review-calibration.md` in the installed copy's folder: `.kcfactory/`, or `factory/` in the
+skills/kirocrew-factory/diagnose.md	copy, `.kcfactory/` (an older install: `factory/`), against the package's
+skills/kirocrew-factory/go-live.md	"Upgrading the package", "The move from `factory/`"), its
+skills/kirocrew-factory/go-live.md	### The move from `factory/`
+skills/kirocrew-factory/go-live.md	1. It moves every tracked file of `factory/` into `.kcfactory/` with `git mv`
+skills/kirocrew-factory/go-live.md	2. It keeps `factory/factory-merger.py`, byte for byte the new package's
+skills/kirocrew-factory/go-live.md	Then, on the branch `factory/upgrade-<date>`:
+skills/kirocrew-factory/go-live.md	`.kcfactory/**` and keeps `factory/**`; `review.calibration` and
+skills/kirocrew-factory/go-live.md	`factory.yml`, `.gitlab-ci.yml` and `factory/factory-merger.py`.
+skills/kirocrew-factory/go-live.md	`factory/PACKAGE`. It rewrites `factory.yml` (`gate_paths` gains
+skills/kirocrew-factory/go-live.md	`factory/`: `factory/PACKAGE`, `factory/fcore.py` next to
+skills/kirocrew-factory/go-live.md	`factory/factory-merger.py` and removes `factory/**` from `gate_paths`.
+skills/kirocrew-factory/go-live.md	`factory/factory-merger.py`, or `local: factory/ci.gitlab.yml` in
+skills/kirocrew-factory/go-live.md	`factory/upgrade-<date>` from the default branch:
+skills/kirocrew-factory/go-live.md	confirmation, then one small merge request. A `factory/` with none of these
+skills/kirocrew-factory/go-live.md	each `factory/` entry configure added to `.kcfactory/`, step 4 of the
+skills/kirocrew-factory/go-live.md	install: in `factory/`, which the first upgrade moves, "The move" below), and may have
+skills/kirocrew-factory/go-live.md	is not (`git add .kcfactory/ factory.yml factory/factory-merger.py`, plus `.gitlab-ci.yml`
+skills/kirocrew-factory/go-live.md	legacy copy in `factory/` (the move), or none (a first install, as configure
+skills/kirocrew-factory/go-live.md	over several lines, or no `factory/**` entry to put it next to), add the
+skills/kirocrew-factory/go-live.md	runs `{{checkout}}/factory/backlog.py` to `.kcfactory/backlog.py`
+skills/kirocrew-factory/go-live.md	the installed copy in `.kcfactory/` (an old copy in `factory/` moves first:
+skills/kirocrew-factory/onboard.md	`factory/mirror.py` copies work items from the live repository into the mirror. Start with one
+skills/kirocrew-factory/remove.md	3. **Repository**: on a branch `factory/remove-<date>` of a clean checkout, run
+skills/kirocrew-factory/setup.md	supports (`factory/forges.py`) and tell the user what will not work.
+skills/kirocrew-factory/start.md	The journal stays on a branch `factory/journal`, cut from the default branch and never merged
+skills/kirocrew-factory/start.md	issue, the link to the journal branch `factory/journal`, and what the person still has to do.
+skills/kirocrew-factory/upgrade.md	the new package: on a branch `factory/upgrade-<date>` of a clean checkout,
+skills/kirocrew-factory/upgrade.md	`factory/**` and `.kcfactory/**` are gate paths, so only a person merges it.
+templates/ci.gitlab.yml	# One folder per run, never a mix: a gated .kcfactory/ first, then factory/, then
+templates/ci.gitlab.yml	# The folder as in .factory-base: a gated .kcfactory/, else factory/, never a mix.
+templates/ci.gitlab.yml	# whether it is trusted. The copy lands in $FACTORY_DIR/factory/ whichever folder it is.
+templates/ci.gitlab.yml	- bash "$FACTORY_DIR/factory/review/review.sh" "{{model_a}}"
+templates/ci.gitlab.yml	- bash "$FACTORY_DIR/factory/review/review.sh" "{{model_b}}"
+templates/ci.gitlab.yml	- python3 "$FACTORY_DIR/factory/tier.py" "$FACTORY_DIR/factory.yml" "$FACTORY_DIR/default-factory.yml" > factory.env
+templates/ci.gitlab.yml	R=.kcfactory/requirements-ci.txt; [ -f "$R" ] || R=factory/requirements-ci.txt
+templates/ci.gitlab.yml	cite=(); if python3 "$FACTORY_DIR/factory/docs_gate.py" --help | grep -q -- --line-citations; then
+templates/ci.gitlab.yml	cp -r "$F/." "$FACTORY_DIR/factory/"
+templates/ci.gitlab.yml	elif git cat-file -e "$D:factory/fcore.py" 2>/dev/null && git cat-file -e "$D:factory.yml" 2>/dev/null; then
+templates/ci.gitlab.yml	|| git show "$D:factory/requirements-ci.txt" > "$FACTORY_REQUIREMENTS" 2>/dev/null; then
+templates/ci.gitlab.yml	if git cat-file -e "$D:factory/fcore.py" 2>/dev/null && ! git cat-file -e "$D:.kcfactory/fcore.py" 2>/dev/null
+templates/ci.gitlab.yml	git -C "$SRC" archive --prefix=factory/ "FETCH_HEAD:$F" | tar -x -C "$FACTORY_DIR"
+templates/ci.gitlab.yml	git archive --prefix=factory/ "$D:$F" | tar -x -C "$FACTORY_DIR"
+templates/ci.gitlab.yml	python3 "$FACTORY_DIR/factory/docs_gate.py" --root . --config factory.yml --baseline "$FACTORY_DIR/factory/docs-baseline.txt" ${cite[@]+"${cite[@]}"}
+templates/ci.gitlab.yml	python3 -I "$FACTORY_DIR/factory/review/publish.py" --model "$FACTORY_REVIEW_MODEL" --dir "$CI_PROJECT_DIR"
+templates/github-workflow-factory.yml	# One folder per run, never a mix: a gated .kcfactory/ first, then factory/, then
+templates/github-workflow-factory.yml	# The folder as the review jobs choose it: a gated .kcfactory/, else factory/, never a mix.
+templates/github-workflow-factory.yml	# whether it is trusted. The copy lands in $FACTORY_DIR/factory/ whichever folder it is.
+templates/github-workflow-factory.yml	R=.kcfactory/requirements-ci.txt; [ -f "$R" ] || R=factory/requirements-ci.txt
+templates/github-workflow-factory.yml	|| git show "$D:factory/requirements-ci.txt" > "$R" 2>/dev/null; then
+templates/github-workflow-factory.yml	cite=(); if python3 "$FACTORY_DIR/factory/docs_gate.py" --help | grep -q -- --line-citations; then
+templates/github-workflow-factory.yml	cp -r "$F/." "$FACTORY_DIR/factory/"
+templates/github-workflow-factory.yml	elif git cat-file -e "$D:factory/fcore.py" 2>/dev/null && git cat-file -e "$D:factory.yml" 2>/dev/null; then
+templates/github-workflow-factory.yml	git archive --prefix=factory/ "$D:$F" | tar -x -C "$FACTORY_DIR"
+templates/github-workflow-factory.yml	python3 "$FACTORY_DIR/factory/docs_gate.py" --root . --config factory.yml --baseline "$FACTORY_DIR/factory/docs-baseline.txt" ${cite[@]+"${cite[@]}"}
+templates/github-workflow-factory.yml	run: bash "$FACTORY_DIR/factory/review/review.sh" "{{model_a}}"
+templates/github-workflow-factory.yml	run: bash "$FACTORY_DIR/factory/review/review.sh" "{{model_b}}"
+templates/github-workflow-factory.yml	run: python3 "$FACTORY_DIR/factory/tier.py" "$FACTORY_DIR/factory.yml" "$FACTORY_DIR/default-factory.yml"
+templates/kcfactory/README-start.md	`factory/journal` of the new repository (`skills/kirocrew-factory/start.md`, "A start that
+CONTRIBUTING.md	map still match the repository (`factory/docs_gate.py`).
+CONTRIBUTING.md	leaves out counts as passed (`.gitlab/checks.yml`, header comment; `factory/schema.md`,
+README.md	The code the factory skill installs lives next to it: `factory/`, `merger/`,
+templates/agents-factory-section.md	upload, as a file `pr-<n>/<name>` of the repository's `factory/pictures` branch, linked at the
+templates/agents-factory-section.md	GitHub a file of `factory/pictures` that `ee-crew picture` wrote. Never ask a person to attach a picture you took. When you cannot take a shot (the

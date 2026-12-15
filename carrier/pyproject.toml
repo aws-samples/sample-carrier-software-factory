@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "carrier-cli"
+# The version is the factory's release, taken from the repository's tag at build time (#598,
+# #571); `carrier/src/carrier/version.py` computes it (setup.py bakes it). Never written by hand.
+dynamic = ["version"]
+description = "carrier: the factory gateways of this machine (docs/designs/carrier-by-uv.md)"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = []
+
+[project.scripts]
+carrier = "carrier.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+carrier = ["carrier.sh"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kirocrew-ee"
+# <release>+kc<core>: the stock Kiro Crew release this build supports (CORE,
+# core-patches/kc<core>/). docs/modules/packaging.md, "Release artifacts".
+version = "0.1.6+kc0.14.0"
+description = "Issue Radar EE: a fork of KiroCrew's Issue Radar shipped as a third-party app"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+# The Kiro Crew core is not listed: the app runs inside the gateway's own venv.
+# PyYAML (and cryptography, which PyJWT[crypto] needs) are in every stock core.
+dependencies = ["PyYAML>=6,<7"]
+
+[project.optional-dependencies]
+# github-app credentials (App JWT); the release bundle vendors this pin.
+github-app = ["PyJWT[crypto]==2.15.0"]
+# aws-secretsmanager credential source; not in the bundle (INSTALL.md).
+aws = ["boto3>=1.34,<2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["*.md", "*.json"]

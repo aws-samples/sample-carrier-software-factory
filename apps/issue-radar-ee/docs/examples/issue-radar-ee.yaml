@@ -1,0 +1,75 @@
+# Issue Radar EE config, schema version 1 (docs/modules/config.md).
+#
+#   ee-config plan  issue-radar-ee.yaml     # what would change; writes nothing
+#   ee-config apply issue-radar-ee.yaml     # create and update; never deletes
+#
+# The file holds references to secrets, never values. Put the values into
+# secrets.yaml next to this file (copy secrets.example.yaml, chmod 600). A
+# relative `path:` is read from this file's folder, and only this folder is
+# added to the places the app may read secrets from.
+#
+# Apply never deletes: what exists on the gateway and is not in this file is
+# reported as `unmanaged` and left as it is. Run apply twice and the second run
+# reports only `noop`.
+
+version: 1
+
+credentials:                         # reference -> where its secret is
+  stand-operator:   {kind: file, path: secrets.yaml, key: operator}
+  stand-automation: {kind: file, path: secrets.yaml, key: automation}
+  stand-crew-alpha: {kind: file, path: secrets.yaml, key: crew_alpha}
+  stand-triager:    {kind: file, path: secrets.yaml, key: triager}
+  # The merger's secret lives in Kiro Crew's vault (Settings -> Secrets), which
+  # crews cannot read; a crew with it could merge without a person's approval
+  # (INSTALL.md, "The merger's secret").
+  stand-merger:     {kind: crew-vault, name: IR_EE_MERGER_TOKEN}
+  # Optional sources, for those who have them (identities.md, "Credential sources"):
+  # gh-merger-key:  {kind: crew-vault, name: IR_EE_GH_MERGER_KEY}
+  # gh-merger:      {kind: github-app, app_id: 123456, installation_id: 7890123, private_key: gh-merger-key}
+  # stand-merger:   {kind: aws-secretsmanager, secret_id: ee/stand/merger, region: eu-west-1}
+
+forges:
+  stand:
+    kind: gitlab                     # gitlab | github (github.com only in v0.1)
+    host: gitlab.stand.example       # must also be in the gateway's dashboard.gitlab_hosts
+    roles: {operator: stand-operator, automation: stand-automation}
+    # fallback: none                 # default: calls from neither a crew nor a step run as the owner
+
+workspace_root: ~/ee-ws              # each crew works in <workspace_root>/<crew id>
+
+bindings:
+  - id: stand-calc                   # stays the same on every gateway this file is applied to
+    forge: stand
+    project: ee-probe/calc
+    tracker: {kind: forge}           # or {kind: redmine, url: ..., project: ..., roles: {automation: rm-automation}}
+    roles:                           # adds to or overrides the forge's roles for this repository
+      triager: stand-triager
+      merger: stand-merger
+    # The people whose approval the built-in merger counts (docs/modules/merger.md):
+    humans: [ee-operator]
+    settings:
+      crew_writable_labels: ["tier::1"]
+      crew_idle_secs: 86400          # the crews' fallback turn, seconds (15-86400; the default 86400, #611)
+    crews:
+      - name: Alpha                  # the reconcile key: unique within the binding
+        credential: stand-crew-alpha
+        author: {name: EE Crew Alpha, email: ee-crew-alpha@example.invalid}
+        scope: "tier::1"             # a label name, or a list where every entry must hold;
+                                     # either of two: [[tier::1, tier::2]] (config.md, "Scope")
+        model: auto
+        paused: false
+      - name: Triage                 # the agent triager (triage.md)
+        role: triager                # acts as roles.triager; no credential of its own
+        prompt_file: factory/triage-prompt.md   # read at the default branch's head at every wake
+        scope: "!tier::*"            # only issues with no tier label yet
+        # When it cannot decide: no tier, the needs-human label, and one comment
+        # whose first line is the reason. A person then sets the tier in the app.
+    # The repository's own merger as a step (merger.md); uncomment to use it:
+    # steps:
+    #   merger:
+    #     kind: command
+    #     run: [<core python>, factory/factory-merger.py, --once, --forge, gitlab,   # the absolute path of the gateway core's Python (#463)
+    #           --url, "https://gitlab.stand.example", --project, ee-probe/calc,
+    #           --token-env, FACTORY_MERGER_TOKEN]
+    #     every_secs: 60
+    #     secrets: {FACTORY_MERGER_TOKEN: "role:merger"}

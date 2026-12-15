@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Issue Radar EE role shim for glab, gh, git and git-credential-ee (#6, #40).
+
+The app installs a copy of this file into ~/.issue-radar-ee/bin with the
+gateway's own interpreter on the first line and SRC set to the directory that
+holds the kirocrew_ee package, and links glab, gh, git and git-credential-ee to
+it. The program it acts as is the name it is called by. The logic is in
+kirocrew_ee/issue_radar/backend/ee_shim.py; docs/modules/identities.md, "Shims".
+"""
+import os
+import sys
+import types
+
+SRC = None  # written by ee_shim.install(); None: run from a checkout of the repository
+if SRC is None:
+    SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "src")
+
+# The shim reads roles.json only from the path in shims.json: no variable may
+# point the legacy identities reader elsewhere.
+os.environ.pop("IR_EE_IDENTITIES", None)
+
+# Import the shim's three modules without running the app packages' __init__
+# (the HTTP routes and everything they pull in): empty package stubs.
+for _pkg in ("kirocrew_ee", "kirocrew_ee.issue_radar", "kirocrew_ee.issue_radar.backend"):
+    _mod = types.ModuleType(_pkg)
+    _mod.__path__ = [os.path.join(SRC, *_pkg.split("."))]
+    sys.modules[_pkg] = _mod
+# In the release bundle SRC is the app's vendor/, which also holds PyJWT (a
+# github-app role mints its token here). Appended, as the app does: the core
+# venv's own packages win.
+if SRC not in sys.path:
+    sys.path.append(SRC)
+
+from kirocrew_ee.issue_radar.backend import ee_shim  # noqa: E402
+
+sys.exit(ee_shim.main(sys.argv))

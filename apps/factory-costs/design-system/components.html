@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Factory Costs - reference components</title>
+    <meta name="description" content="Reference fixture for the Factory Costs design system: burn panel, KPI tile, burn-rate chart, ranked bars, cost table, status chips, and loading, empty and error states." />
+    <style>
+      /* tokens:begin (copied from tokens.css by scripts/build.mjs, do not edit here) */
+      :root {
+        /* Surface */
+        --bg: #F2F4F7;
+        --surface: #FFFFFF;
+        --surface-warm: #E9EDF2;
+        /* Foreground */
+        --fg: #232F3E;
+        --fg-2: #3A4656;
+        --muted: #5F6B7A;
+        --meta: #5F6B7A;
+        /* Border */
+        --border: #D5DCE4;
+        --border-soft: #E9EDF2;
+        /* Accent: the single focal signal (today's spend, the burn line, primary action) */
+        --accent: #ED7100;
+        --accent-on: #1B2532;
+        --accent-hover: #F5852A;
+        --accent-active: #FF8F33;
+        /* Semantic state, text-safe on --surface (>= 4.5:1) */
+        --success: #00777A;
+        --warn: #8A5A00;
+        --danger: #B42318;
+        /* Typography */
+        --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-body: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-base: 14px;
+        --text-lg: 16px;
+        --text-xl: 20px;
+        --text-2xl: 24px;
+        --text-3xl: 32px;
+        --text-4xl: 40px;
+        --leading-body: 1.5;
+        --leading-tight: 1.15;
+        --tracking-display: -0.01em;
+        /* Spacing (4px grid) */
+        --space-1: 4px;
+        --space-2: 8px;
+        --space-3: 12px;
+        --space-4: 16px;
+        --space-5: 20px;
+        --space-6: 24px;
+        --space-8: 32px;
+        --space-12: 48px;
+        --section-y-desktop: 24px;
+        --section-y-tablet: 20px;
+        --section-y-phone: 16px;
+        /* Radius: matches the Kiro Crew host (6 / 8 / 12) */
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        --radius-pill: 9999px;
+        /* Elevation: ring-first, one whisper shadow */
+        --elev-flat: none;
+        --elev-ring: 0 0 0 1px var(--border);
+        --elev-raised: 0 1px 2px rgba(35, 47, 62, 0.06), 0 4px 12px rgba(35, 47, 62, 0.06);
+        --focus-ring: 0 0 0 3px rgba(237, 113, 0, 0.35);
+        /* Motion */
+        --motion-fast: 120ms;
+        --motion-base: 200ms;
+        --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+        /* Layout */
+        --container-max: 1440px;
+        --container-gutter-desktop: 24px;
+        --container-gutter-tablet: 20px;
+        --container-gutter-phone: 16px;
+
+        /* C-extensions (brand-specific, see DESIGN.md section 2) */
+        /* Chip and banner tints; --tag-bg-* is a schema-allowed prefix family */
+        --tag-bg-hot: #FEF4EB;
+        --tag-bg-ok: #E6F2F2;
+        --tag-bg-dim: #E9EDF2;
+        --tag-bg-warn: #FDF3DC;
+        --tag-bg-danger: #FDECEA;
+        --accent-text: #9A4A00;
+        /* Categorical chart slots, fixed order, never cycled */
+        --chart-1: #008F96;
+        --chart-2: #ED7100;
+        --chart-3: #5A62C8;
+        --chart-4: #8C8C00;
+        --chart-5: #C24F8A;
+        --chart-6: #7A5FD0;
+        --chart-other: #9AA7B4;
+        --chart-grid: #E9EDF2;
+        --chart-axis: #5F6B7A;
+      }
+
+      :root[data-theme="dark"] {
+        --bg: #111821;
+        --surface: #18212C;
+        --surface-warm: #1F2935;
+        --fg: #E6EBF0;
+        --fg-2: #C5CDD6;
+        --muted: #9AA7B4;
+        --meta: #9AA7B4;
+        --border: #2C3746;
+        --border-soft: #222C38;
+        --accent: #F08A24;
+        --accent-on: #111821;
+        --accent-hover: #F59A3C;
+        --accent-active: #E07A12;
+        --success: #3CC4C7;
+        --warn: #E5B455;
+        --danger: #F2837A;
+        --elev-ring: 0 0 0 1px var(--border);
+        --elev-raised: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25);
+        --focus-ring: 0 0 0 3px rgba(240, 138, 36, 0.45);
+        --tag-bg-hot: rgba(240, 138, 36, 0.16);
+        --tag-bg-ok: rgba(60, 196, 199, 0.14);
+        --tag-bg-dim: rgba(154, 167, 180, 0.14);
+        --tag-bg-warn: rgba(229, 180, 85, 0.16);
+        --tag-bg-danger: rgba(242, 131, 122, 0.16);
+        --accent-text: #FFB46B;
+        --chart-1: #109499;
+        --chart-2: #DB6A10;
+        --chart-3: #6E74DC;
+        --chart-4: #8E8E12;
+        --chart-5: #C95A94;
+        --chart-6: #8A72E0;
+        --chart-other: #5F6B7A;
+        --chart-grid: #222C38;
+        --chart-axis: #9AA7B4;
+      }
+      /* tokens:end */
+
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body { min-height: 100vh; background: var(--bg); color: var(--fg-2); font-family: var(--font-body); font-size: var(--text-base); line-height: var(--leading-body); -webkit-font-smoothing: antialiased; }
+      main { max-width: var(--container-max); margin-inline: auto; padding: var(--space-6) var(--container-gutter-desktop) var(--space-12); }
+      section { padding-block: var(--section-y-desktop); }
+      @media (max-width: 1023px) { main { padding-inline: var(--container-gutter-tablet); } section { padding-block: var(--section-y-tablet); } }
+      @media (max-width: 639px) { main { padding-inline: var(--container-gutter-phone); } section { padding-block: var(--section-y-phone); } }
+      h1, h2, h3, p { margin: 0; }
+      h1 { color: var(--fg); font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-display); }
+      h2 { margin-bottom: var(--space-3); color: var(--fg); font-family: var(--font-display); font-size: var(--text-lg); line-height: var(--leading-tight); }
+      h3 { color: var(--fg); font-size: var(--text-base); font-weight: 600; }
+      .eyebrow { color: var(--meta); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lead { margin-top: var(--space-1); color: var(--muted); font-size: var(--text-sm); }
+      .num { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+      .row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+      .grid-2 { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+      .hero-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); }
+      @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+
+      /* Buttons and segmented control */
+      .btn { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--fg-2); font: 400 var(--text-sm) / 1 var(--font-body); cursor: pointer; transition: border-color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard); }
+      .btn:hover { border-color: var(--muted); }
+      .btn:focus-visible, .seg button:focus-visible, input:focus-visible, a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+      .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-on); font-weight: 600; }
+      .btn-primary:hover { background: var(--accent-hover); }
+      .btn-primary:active { background: var(--accent-active); }
+      .seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+      .seg button { min-height: 28px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+      .seg button[aria-pressed="true"] { background: var(--tag-bg-hot); color: var(--fg); font-weight: 600; }
+      a { color: var(--fg); text-underline-offset: 2px; }
+
+      /* Status chips: a dot plus a label, never colour alone */
+      .chip { display: inline-flex; align-items: center; gap: var(--space-2); padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--tag-bg-dim); color: var(--muted); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+      .chip::before { width: 6px; height: 6px; border-radius: var(--radius-pill); background: currentColor; content: ""; }
+      .chip-ok { background: var(--tag-bg-ok); color: var(--success); }
+      .chip-hot { background: var(--tag-bg-hot); color: var(--accent-text); }
+      .chip-warn { background: var(--tag-bg-warn); color: var(--warn); }
+      .chip-danger { background: var(--tag-bg-danger); color: var(--danger); }
+      .tier { display: inline-block; min-width: 28px; padding: 1px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--fg); font: 600 var(--text-xs) / 1.4 var(--font-mono); text-align: center; }
+
+      /* Cards and panels */
+      .panel { min-width: 0; padding: var(--space-4) var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--elev-raised); }
+      .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); flex-wrap: wrap; }
+      .panel-note { color: var(--muted); font-size: var(--text-xs); }
+      .panel-burn { position: relative; overflow: hidden; }
+      .panel-burn::before { position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--accent); content: ""; }
+      .burn-value { margin-top: var(--space-1); color: var(--fg); font-size: var(--text-4xl); font-weight: 700; line-height: var(--leading-tight); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+      .meter { height: 8px; margin: var(--space-4) 0 var(--space-2); border-radius: var(--radius-pill); background: var(--border-soft); overflow: hidden; }
+      .meter span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--accent); }
+      .facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); margin: var(--space-4) 0 0; font-size: var(--text-sm); }
+      .facts dt { color: var(--muted); }
+      .facts dd { margin: 0; color: var(--fg); text-align: right; font-variant-numeric: tabular-nums; }
+
+      /* KPI tiles */
+      .tile-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+      .tile { padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--elev-flat); }
+      .tile-value { margin-top: var(--space-1); color: var(--fg); font-size: var(--text-xl); font-weight: 700; line-height: var(--leading-tight); font-variant-numeric: tabular-nums; }
+      .tile-sub { color: var(--muted); font-size: var(--text-xs); }
+
+      /* Charts */
+      .chart text { fill: var(--chart-axis); font-family: var(--font-body); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+      .chart .grid-line { stroke: var(--chart-grid); }
+      .chart .spent { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+      .chart .pace { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 2 4; }
+      .chart .budget { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+      .chart .now { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+      .legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); color: var(--muted); font-size: var(--text-xs); }
+      .legend i { display: inline-block; width: 14px; margin-right: var(--space-2); vertical-align: middle; border-top: 2px solid var(--accent); }
+      .legend i.budget-key { border-top: 2px dashed var(--muted); }
+      .legend i.pace-key { border-top: 2px dotted var(--accent); }
+      .bars { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+      .bar { display: grid; grid-template-columns: minmax(110px, 34%) 1fr 76px; align-items: center; gap: var(--space-3); font-size: var(--text-sm); }
+      .bar-track { height: 14px; border-radius: 0 4px 4px 0; background: var(--border-soft); }
+      .bar-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--chart-1); }
+      .bar-fill.other { background: var(--chart-other); }
+      .bar-value { color: var(--fg); text-align: right; font-variant-numeric: tabular-nums; }
+      .swatches { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+      .swatch { display: grid; gap: var(--space-1); color: var(--muted); font: var(--text-xs) / 1.2 var(--font-mono); }
+      .swatch span { width: 56px; height: 28px; border-radius: var(--radius-sm); }
+
+      /* Tables */
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+      th { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); background: var(--surface-warm); color: var(--muted); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.04em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+      td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-soft); color: var(--fg-2); }
+      .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      tr.row-hot td { background: var(--tag-bg-hot); }
+      tr.row-dim td { color: var(--muted); }
+
+      /* States */
+      .banner { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-left: 4px solid var(--warn); border-radius: var(--radius-md); background: var(--tag-bg-warn); color: var(--fg); font-size: var(--text-sm); }
+      .banner strong { white-space: nowrap; }
+      .banner-danger { border-left-color: var(--danger); background: var(--tag-bg-danger); }
+      .empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-12) var(--space-4); color: var(--muted); text-align: center; }
+      .empty h3 { color: var(--fg); }
+      .skel { border-radius: var(--radius-md); background: linear-gradient(90deg, var(--border-soft), var(--surface-warm), var(--border-soft)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+      @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+      @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+      /* Inputs */
+      .field { display: grid; gap: var(--space-1); max-width: 320px; }
+      label { color: var(--fg-2); font-size: var(--text-xs); font-weight: 600; }
+      input { min-height: 34px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); color: var(--fg); font: inherit; font-size: var(--text-sm); transition: border-color var(--motion-base) var(--ease-standard); }
+      input:focus { border-color: var(--accent); }
+      .hint { color: var(--muted); font-size: var(--text-xs); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="row-between">
+        <div>
+          <p class="eyebrow">Factory Costs design system</p>
+          <h1>Kiro credits the factory spends</h1>
+          <p class="lead">Calm operational dashboard: one focal burn signal, everything else neutral.</p>
+        </div>
+        <div class="row-between">
+          <div class="seg" role="group" aria-label="Window"><button aria-pressed="true">24 h</button><button aria-pressed="false">7 days</button><button aria-pressed="false">30 days</button></div>
+          <button class="btn">Refresh</button>
+          <button class="btn btn-primary">Save</button>
+        </div>
+      </div>
+
+      <section aria-label="Status chips">
+        <h2>Status chips</h2>
+        <div class="row-between" style="justify-content: flex-start">
+          <span class="chip chip-ok">GitLab connected</span>
+          <span class="chip chip-warn">1 turn not metered</span>
+          <span class="chip chip-hot">runaway</span>
+          <span class="chip chip-danger">failed</span>
+          <span class="chip">94% attributed to an issue</span>
+          <span class="tier">T1</span><span class="tier">T3</span>
+        </div>
+      </section>
+
+      <section aria-label="Burn panel and burn-rate chart">
+        <h2>Burn panel and burn-rate chart</h2>
+        <div class="hero-grid">
+          <article class="panel panel-burn" aria-label="Spent today">
+            <div class="panel-head"><h3>Spent today</h3><span class="chip chip-ok">Within budget</span></div>
+            <p class="burn-value">$5.04</p>
+            <p class="panel-note">252 credits at $0.02 per credit</p>
+            <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="8" aria-valuenow="5.04" aria-label="Budget used today"><span style="width: 63%"></span></div>
+            <div class="row-between panel-note"><span>63% of $8.00</span><span>$2.96 left</span></div>
+            <dl class="facts"><dt>Last hour</dt><dd>$1.51/h</dd><dt>Budget lasts until</dt><dd>14:40</dd><dt>Window (24 h)</dt><dd>$5.04</dd></dl>
+          </article>
+          <article class="panel" aria-label="Spend today, cumulative">
+            <div class="panel-head">
+              <div><h3>Spend today, cumulative</h3><p class="panel-note">Pace line extends the last hour's spend rate</p></div>
+              <div class="legend" aria-hidden="true"><span><i></i>Spent</span><span><i class="pace-key"></i>Pace</span><span><i class="budget-key"></i>Budget</span></div>
+            </div>
+            <svg class="chart" viewBox="0 0 640 220" width="100%" role="img" aria-label="Spend today, cumulative. $5.04 spent since midnight against an $8.00 budget; last hour $1.51.">
+              <line class="grid-line" x1="44" x2="628" y1="12" y2="12" /><line class="grid-line" x1="44" x2="628" y1="57" y2="57" />
+              <line class="grid-line" x1="44" x2="628" y1="103" y2="103" /><line class="grid-line" x1="44" x2="628" y1="148" y2="148" />
+              <line class="grid-line" x1="44" x2="628" y1="194" y2="194" />
+              <text x="36" y="16" text-anchor="end">$10.0</text><text x="36" y="61" text-anchor="end">$7.5</text>
+              <text x="36" y="107" text-anchor="end">$5.0</text><text x="36" y="152" text-anchor="end">$2.5</text><text x="36" y="198" text-anchor="end">$0.0</text>
+              <text x="44" y="214" text-anchor="middle">00:00</text><text x="190" y="214" text-anchor="middle">06:00</text>
+              <text x="336" y="214" text-anchor="middle">12:00</text><text x="482" y="214" text-anchor="middle">18:00</text><text x="628" y="214" text-anchor="middle">00:00</text>
+              <line class="budget" x1="44" x2="628" y1="48" y2="48" /><text x="628" y="42" text-anchor="end">budget $8.00</text>
+              <path class="spent" d="M44,194 L232,194 L256,190 L280,184 L304,174 L328,170 L352,150 L376,134 L392,102" />
+              <line class="pace" x1="392" y1="102" x2="440" y2="48" />
+              <circle class="now" cx="392" cy="102" r="4" />
+            </svg>
+          </article>
+        </div>
+      </section>
+
+      <section aria-label="KPI tiles">
+        <h2>KPI tiles</h2>
+        <div class="tile-grid">
+          <div class="tile"><p class="eyebrow">Cost per merged MR</p><p class="tile-value">$1.68</p><p class="tile-sub">3 merged · all spend / merged MRs</p></div>
+          <div class="tile"><p class="eyebrow">Wasted</p><p class="tile-value">$0.42</p><p class="tile-sub">8% of spend · failed or cut-off turns</p></div>
+          <div class="tile"><p class="eyebrow">Agent time</p><p class="tile-value">2h 57m</p><p class="tile-sub">67 turns</p></div>
+        </div>
+      </section>
+
+      <section class="grid-2" aria-label="Ranked bars and chart palette">
+        <article class="panel">
+          <div class="panel-head"><div><h3>Where the credits go</h3><p class="panel-note">Top 8, the rest folded into Other</p></div></div>
+          <ul class="bars">
+            <li class="bar"><span>claude-opus-5.5</span><span class="bar-track"><span class="bar-fill" style="width: 100%"></span></span><span class="bar-value">$3.62 72%</span></li>
+            <li class="bar"><span>claude-sonnet-5.5</span><span class="bar-track"><span class="bar-fill" style="width: 38%"></span></span><span class="bar-value">$1.37 27%</span></li>
+            <li class="bar"><span>Other (3)</span><span class="bar-track"><span class="bar-fill other" style="width: 6%"></span></span><span class="bar-value">$0.05 1%</span></li>
+          </ul>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><div><h3>Categorical chart slots</h3><p class="panel-note">Fixed order, never cycled; a 7th series folds into Other</p></div></div>
+          <div class="swatches">
+            <div class="swatch"><span style="background: var(--chart-1)"></span>chart-1</div>
+            <div class="swatch"><span style="background: var(--chart-2)"></span>chart-2</div>
+            <div class="swatch"><span style="background: var(--chart-3)"></span>chart-3</div>
+            <div class="swatch"><span style="background: var(--chart-4)"></span>chart-4</div>
+            <div class="swatch"><span style="background: var(--chart-5)"></span>chart-5</div>
+            <div class="swatch"><span style="background: var(--chart-6)"></span>chart-6</div>
+            <div class="swatch"><span style="background: var(--chart-other)"></span>other</div>
+          </div>
+        </article>
+      </section>
+
+      <section aria-label="Cost table">
+        <h2>Cost table</h2>
+        <div class="panel table-wrap">
+          <table>
+            <thead><tr><th scope="col">Issue</th><th scope="col">Tier</th><th scope="col">State</th><th class="r" scope="col">Cost ↓</th><th class="r" scope="col">Credits</th><th class="r" scope="col">Agent time</th><th class="r" scope="col">Wasted</th><th scope="col">MRs</th></tr></thead>
+            <tbody>
+              <tr class="row-hot"><td><a href="#">#21 RFC: team mode</a> <span class="chip chip-hot">runaway</span></td><td><span class="tier">T4</span></td><td><span class="chip">open</span></td><td class="r"><b>$2.02</b></td><td class="r">101</td><td class="r">1h 7m</td><td class="r">—</td><td>—</td></tr>
+              <tr><td><a href="#">#14 Countdown sound toggle</a></td><td><span class="tier">T2</span></td><td><span class="chip chip-ok">merged</span></td><td class="r"><b>$0.58</b></td><td class="r">29</td><td class="r">20m</td><td class="r">$0.08</td><td>!114</td></tr>
+              <tr class="row-dim"><td colspan="3">No issue · chats, warm-up, gateway background · 6% of spend</td><td class="r">$0.30</td><td class="r">15.2</td><td class="r">9m</td><td class="r">—</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="grid-2" aria-label="Loading, empty and error states">
+        <article class="panel" aria-busy="true" aria-label="Loading">
+          <h3>Loading</h3>
+          <div class="skel" style="height: 40px; margin-top: var(--space-3)"></div>
+          <div class="skel" style="height: 96px; margin-top: var(--space-2)"></div>
+        </article>
+        <article class="panel">
+          <div class="empty"><h3>No agent turns in this window</h3><p>Nothing has spent credits in the last 24 hours. Run a task, or widen the window.</p><button class="btn">Show 7 days</button></div>
+        </article>
+        <div style="display: grid; gap: var(--space-3); align-content: start">
+        <div class="banner" role="status"><strong>GitLab data is partial.</strong><span>Stopped after 60 s. Credits are complete; CI time, lead time and MR links may be missing.</span></div>
+        <div class="banner banner-danger" role="alert"><strong>Refresh failed.</strong><span>Showing data from 12:43. HTTP 502 from the gateway.</span></div>
+        </div>
+      </section>
+
+      <section aria-label="Settings field">
+        <h2>Settings field</h2>
+        <div class="field"><label for="budget">Budget per day (USD)</label><input id="budget" type="number" value="8" /><span class="hint">0 = no budget. The burn panel compares today's spend with it.</span></div>
+      </section>
+    </main>
+  </body>
+</html>

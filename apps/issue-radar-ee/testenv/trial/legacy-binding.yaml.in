@@ -1,0 +1,58 @@
+# The binding of operation 3's legacy repository on factory gateway 1 (tester.md, "Operation 3";
+# docs/modules/config.md of EE). Every run binds the repository the same way, with this file.
+#
+# `trial-repo.sh new --installed-by <bundle>` renders it into <run>/also/binding/ee-config.yaml,
+# next to the secrets.yaml it writes there (0600): `operator`, the person's token (`operator` of
+# the stand's secrets.yaml), and one project access token per role it made on the repository.
+# The tester applies it with factory gateway 1's `bin/ee-config apply`; trial-clean.sh deletes
+# the folder with `also/`.
+#   {{url}}      the stand's GitLab address
+#   {{host}}     its host name
+#   {{project}}  the trial repository, ee-trial/trial-<id>
+#   {{binding}}  trial-<id>
+#
+# It binds the repository as a release before the move left it: the merger step runs
+# factory/factory-merger.py and the triager's prompt is factory/triage-prompt.md. The merger's
+# token is a `file` credential like the others (a real install keeps it in Kiro Crew's vault):
+# the trial's gateway is throwaway, and the tester types no key into it.
+
+version: 1
+
+credentials:
+  trial-operator:   {kind: file, path: secrets.yaml, key: operator}
+  trial-automation: {kind: file, path: secrets.yaml, key: automation}
+  trial-crew:       {kind: file, path: secrets.yaml, key: crew}
+  trial-triager:    {kind: file, path: secrets.yaml, key: triager}
+  trial-merger:     {kind: file, path: secrets.yaml, key: merger}
+
+forges:
+  trial:
+    kind: gitlab
+    host: {{host}}
+    roles: {operator: trial-operator, automation: trial-automation}
+
+bindings:
+  - id: {{binding}}
+    forge: trial
+    project: {{project}}
+    tracker: {kind: forge}
+    roles: {triager: trial-triager, merger: trial-merger}
+    settings:
+      crew_writable_labels: ["tier::1"]
+    crews:
+      - name: Triage
+        role: triager
+        prompt_file: factory/triage-prompt.md
+        scope: "!tier::*"
+      - name: Alpha
+        credential: trial-crew
+        author: {name: Trial Crew, email: trial-crew@ee-trial.invalid}
+        scope: "tier::1"
+        model: auto
+    steps:
+      merger:
+        kind: command
+        run: [python3, -I, factory/factory-merger.py, --once, --forge, gitlab,
+              --url, "{{url}}", --project, "{{project}}", --token-env, FACTORY_MERGER_TOKEN]
+        every_secs: 60
+        secrets: {FACTORY_MERGER_TOKEN: "role:merger"}

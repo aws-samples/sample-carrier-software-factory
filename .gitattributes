@@ -1,0 +1,20 @@
+# What the bundle (`git archive`, tools/build_bundle.py) must not ship.
+# This repository's own factory rules and working files: they name the forge it lives on.
+/factory.yml export-ignore
+/.gitlab export-ignore
+/AGENTS.md export-ignore
+/.kiro export-ignore
+/docs/agent-readiness.md export-ignore
+/docs/designs export-ignore
+/.gitattributes export-ignore
+# NOT here: /.factory. The factory's CI jobs take it with `git archive` (the docs baseline,
+# the review calibration), so export-ignore would hide it from them. The bundle builder
+# leaves it out itself (tools/build_bundle.py, NOT_SHIPPED).
+# NOT here either: /apps/issue-radar-ee. EE's own release build takes its source with
+# `git archive` (apps/issue-radar-ee/tools/build-release.sh), which export-ignore would leave
+# empty. The bundle builder leaves it out too: it carries EE as its release zip (ee.lock).
+# #703: the built UI of Issue Radar EE is kept in the tree on purpose (docs/designs/carrier-by-uv.md,
+# audit C6): 347 files of minified JavaScript. Marked as generated so GitHub's language bar and code
+# search skip it. linguist-generated changes only how GitHub shows the files: `git archive` and the
+# bundle take them as before.
+/apps/issue-radar-ee/app/issue-radar-ee/ui/dist/** linguist-generated

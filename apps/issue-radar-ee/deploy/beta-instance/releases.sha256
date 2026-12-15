@@ -1,0 +1,15 @@
+# Issue Radar EE release zips deploy.sh installs: sha256, file name, the commit
+# of this repository it is built from. deploy.sh refuses any other zip.
+#
+# Build it yourself: `bash tools/build-release.sh <Kiro Crew git dir> --ref <commit>`
+# (docs/beta-instance.md). The same commit gives the same zip, byte for byte.
+b2feec79cfbd5f681cf2b19266c2019f61cca612eeb62c70a7ddba2a39a9b976  issue-radar-ee-0.1.0+kc0.12.0.zip  1200a892d8db7edd9bad4611f0e6a6e2d39acb00
+a55f63411c6f76c2aa9cbb6db48d5732860d062ecbbeeae780c5a22a34fdaf41  issue-radar-ee-0.1.0+kc0.12.1.zip  31d8671ac74153a5de51e9fed8032d00e999eb98
+20adaf094df42aefaa1015def681b48aa7d5e43060712eb3b33bea9aba3fc346  issue-radar-ee-0.1.0+kc0.12.1.zip  b51656634dd7f4a7ae195ab2a667805581d929c7
+e4757bfa46486e568afaf6c3341d6bcb39ae7688c96ddff5f32b79bf97f785a5  issue-radar-ee-0.1.0+kc0.12.1.zip  c4d0cbf2d87a5e4aa5dd8526fc7085e1ce69f83f
+ff4b745bdb24cc2599a6a7d8eae977c0661caac5c94e6ed045b27530d18a15c9  issue-radar-ee-0.1.0+kc0.12.1.zip  6bf8a96c9b615a67dafc1c30eba82d065b625ee0
+af3f12272c868349ff9f64d21ade95fe315340f6de13427870d46dac17f7e868  issue-radar-ee-0.1.0+kc0.12.1.zip  4de3f2ffbc0e68a3983f9d9c96b5a7d26ba8a0da
+c8d6c9d374d9119148cd2a7d7c0615fb5fe566094c51318895b9c68db2884251  issue-radar-ee-0.1.0+kc0.12.1.zip  94194b496e508b5e55d5ba752a71842088c65392
+4e8b64269a7107de422eebb3bac7f57115cfb249b4e3c920e7b53e159bada102  issue-radar-ee-0.1.0+kc0.12.1.zip  87056fcccfbed3640e69b91a551688f5d3b8b752
+bf5982396e0f80ec43b6f610edd097c146a10e86812b9860e952d8399c253901  issue-radar-ee-0.1.0+kc0.12.1.zip  abfcaf88ce3b1deb646a1a2437822adbf7066039
+ca4ab5a08f6471d4544fe518fa7bd38cfca55e076a1e4fc41fd69b97ee1d4737  issue-radar-ee-0.1.0+kc0.12.1.zip  cb91041d182eec394310fecc561600faebdbd23f

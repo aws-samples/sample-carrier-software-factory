@@ -1,0 +1,182 @@
+# The factory's rules for this repository (schema: factory/schema.md). Read from the default
+# branch only; a change to this file is a gate path, so a person approves it.
+#
+# The owner confirmed these values on 2026-11-13. `crew` and `triager` are the project access
+# tokens' bot accounts. This file is not in the bundle (.gitattributes, export-ignore).
+version: 1
+forge:
+  kind: gitlab
+  url: https://git.sample-factory.example
+  project: sample-owner-1/carrier-software-factory
+default_branch: beta/v0.2
+# The release channel's address, one line (#415, decision O5 of docs/designs/carrier-by-uv.md).
+# `carrier` writes it into a bundle's CHANNEL; `tools/release.py` refuses a release when it is not
+# the pipeline's channel (`channel_address`). It names the code host, so it lives here (#265).
+humans: [sample-owner-1]                 # the owner only
+crew: [project_100001_bot_crew]      # the `crew` access token's bot
+triager: [project_100001_bot_triager]   # the `triager` access token's bot
+merger: [project_100001_bot_merger]    # the merger's access token's bot (#133)
+checks:
+  test:
+    job: test
+  ee-backend:                      # Issue Radar EE's backend tests (#39)
+    job: ee-backend
+  ee-backend-core:                 # the core-coupled tests on the CORE release (#189); planned only
+    job: ee-backend-core           # when the merge request changes what they read
+  ee-ui:                           # Issue Radar EE's UI tests (#39)
+    job: ee-ui
+  ee-ui-dist:                      # the built UI equals a build of its sources (#417); planned only
+    job: ee-ui-dist                # when the merge request changes a UI source, the built UI or its tools
+  ee-install:                      # EE's installer tests (tests/install); green at once when untouched
+    job: ee-install
+  factory-replay:                  # T5: the changed rules run on this repository's history (#87)
+    job: factory-replay
+tiers:
+  T1:
+    title: Fix
+    label: "tier::1"
+    checks: [test, ee-backend, ee-backend-core, ee-ui, ee-ui-dist, ee-install, factory-docs, ai-review]
+    automerge: true                # the owner's decision, #99: a fix merges on green checks
+    triage: |
+      The code contradicts DOCUMENTED behaviour, and the fix brings it back. Documented means a
+      line in an area doc, a skill's text, a test, or a decision on record; the triage comment
+      quotes that line (Spec: `file:line` "quote"). No line to quote: not T1 (a fix the issue
+      states is then T2, see there). A text the product shows that is untrue, unclear or shown
+      at the wrong time is T1 when a doc line states the right text or when it shows. These
+      look like specs and are not: a command's one-line description when the command fails to
+      start, build or resolve; a command inside an example; a generic sentence about a feature.
+      Stale docs: when the commit that last changed the contradicting code changed this
+      behaviour on purpose, a person decides (not T1). Behaviour that comes from a dependency or
+      from Kiro Crew's core is not T1 either; it is T2 when the issue names the way to handle it.
+      Where behaviour is documented: the area docs (docs/areas/*.md, docs/architecture.md), the
+      skills (skills/*/), factory/schema.md, merger/README.md, apps/factory-costs/README.md,
+      apps/issue-radar-ee/docs/modules/*.md and INSTALL.md.
+  T2:
+    title: Addition
+    label: "tier::2"
+    checks: [test, ee-backend, ee-backend-core, ee-ui, ee-ui-dist, ee-install, factory-docs, ai-review]
+    automerge: true                # the owner's decision, #99
+    triage: |
+      A change whose decision fits in the docs there are: a new option, value or field; a fix
+      with no doc line to quote; a text the product shows that is untrue, unclear or shown at
+      the wrong time; a change of existing behaviour that a person decided, a documented one or a
+      gate included.
+      Its merge request writes the behaviour into the area's doc (a line in a doc that exists,
+      or a new doc when it is plain which one), so the next defect there is T1. The number of
+      open choices does not decide the tier: when the operator can answer each in a comment,
+      by picking one of the options the issue names or in one sentence, and no choice changes
+      what another means, it is T2; the triage comment lists them as questions, the crew asks
+      them on the issue and writes each answer into the area's doc in the same merge request.
+      Those questions are details of the change the issue asks for. Replacing a documented
+      behaviour, a rule, a gate or a dependency's behaviour that no person decided is T3.
+      This holds in every area, a gate's own code included.
+  T3:
+    title: Behaviour change
+    label: "tier::3"
+    checks: [test, ee-backend, ee-backend-core, ee-ui, ee-ui-dist, ee-install, factory-docs, ai-review]
+    automerge: false
+    needs_start: contracts         # not reached yet: a T3 waits until the area docs exist
+    design: short
+    triage: |
+      Needs a design of its own: a separate document is worth writing, because the change
+      spans several areas, leaves choices open that depend on each other, or has alternatives a
+      person has to weigh in a document before any code. Choices the operator can answer one by
+      one in a comment, each then recorded by a line in an area doc, are T2, however many. How to build what the issue
+      states (which file, which of two fixes with the same result, when a check runs) is the
+      crew's choice in every tier. Replacing a documented behaviour, a rule, a gate or a
+      dependency's behaviour that no person decided is T3.
+  T4:
+    title: New concept
+    label: "tier::4"
+    checks: [test, ee-backend, ee-backend-core, ee-ui, ee-ui-dist, ee-install, factory-docs, ai-review]
+    automerge: false
+    needs_start: contracts
+    design: full
+    triage: |
+      Something the products did not have: a new row in the AGENTS.md area table, a new app, a
+      new forge or tracker, a new public API family. One new route, endpoint or command in an
+      existing area is not a new API family.
+  T5:
+    title: Factory
+    label: "tier::5"
+    effect: change                 # a change to how the factory works, from a short design
+    # factory-replay is off for now (owner, 2026-11-21): on 2026-11-21 it took about 80% of the model
+    # time while the model service throttled every review for 4.5 hours, and its rows were not
+    # stable on an unchanged prompt. It comes back as part of the detective's daily run (#89).
+    checks: [test, ee-backend, ee-backend-core, ee-ui, ee-ui-dist, ee-install, factory-docs, ai-review]
+    automerge: false               # a person approves every T5 merge request
+    needs_start: contracts
+    design: short
+    # A merge request that changes one of these is T5 whatever its issue says (#87). AGENTS.md
+    # is not: a path cannot name its factory section, so the triager sets tier::5 for that.
+    paths: [factory.yml, "factory/**", "merger/**", "review/**", ".factory/**",
+            templates/ci.gitlab.yml, templates/github-workflow-factory.yml, templates/triage-prompt.md,
+            templates/design-prompt.md, templates/backlog-triage-prompt.md,
+            templates/agents-factory-section.md, "skills/kirocrew-factory/**", tools/factory_replay.py,
+            tools/replay-agent.sh, templates/additional-prompt.md]
+    # The review of a T5 (#87): correctness, security, tests_spec, first_principles and the
+    # factory's own lens.
+    lenses: [correctness, security, tests_spec, first_principles, factory_consistency]
+    triage: |
+      Changes how the factory itself works: factory.yml, factory/**, merger/**, review/**,
+      .factory/**, the CI templates, the triage, design and review prompts, the factory section
+      of AGENTS.md or the factory skill. Set by what the issue asks to change, whatever its
+      size: a wording fix in one of these is T5 too.
+overview: docs/architecture.md
+areas:
+  - {name: Readiness skill, paths: ["skills/repo-readiness/**", "tests/test_docs_check.py"], doc: docs/areas/readiness-skill.md}
+  - {name: Factory skill, paths: ["skills/kirocrew-factory/**", "tests/test_{setup_texts,start_text,remove_text,upgrade_text,guide_texts}.py", "tests/start_grade/**", "docs/guide/**", "tools/guide_check.py"], doc: docs/areas/factory-skill.md}
+  - {name: Factory rules, paths: ["factory/**", "factory.yml", ".factory/docs-baseline.txt", "tools/code_host_markers.py", "tests/test_{backlog,code_host_markers,docs_gate,forge_transport,mirror,scope,tier,tier_effects,tier_outlook}.py"], doc: docs/areas/factory-rules.md}
+  - {name: Merger, paths: ["merger/**", "tests/harness.py", "tests/test_merger{,_cli,_kcfactory,_report,_loopback_proxy}.py", "tests/fixtures/merger-report-*.json"], doc: docs/areas/merger.md}
+  - {name: AI review, paths: ["review/**", ".factory/review-rules.yaml", "tests/test_{confine,publish,review,review_rounds,review_rules,untrusted_text}.py", "tests/fixtures/review-stream-*.jsonl"], doc: docs/areas/ai-review.md}
+  - {name: Templates, paths: ["templates/**", ".factory/{triage-prompt,review-calibration}.md", "tests/test_{design_texts,digest_prompt,journal,templates}.py"], doc: docs/areas/templates.md}
+  - {name: Factory replay, paths: ["tools/factory_replay.py", "tools/replay-agent.sh", ".factory/replay/**", "tests/test_factory_replay.py"], doc: docs/areas/replay.md}
+  - {name: CI and test selection, paths: [".gitlab-ci.yml", ".factory/ci.gitlab.yml", ".gitlab/**", "tools/test_budget.py", "tools/selected-tests.sh", "tools/selected_tests_map.py", "requirements-dev.txt", "factory/requirements-ci.txt", "tools/requirements-ci.in", "tests/conftest.py", "tests/test_{ci_checks,ci_pins,ci_plan,ee_ui_trusted,map_update,selected_tests,test_budget,test_select,ui_select}.py"], doc: docs/areas/ci-and-test-selection.md}
+  - {name: Bundle and pins, paths: ["tools/build_bundle.py", "tools/release.py", "tools/app_versions.py", "CHANGELOG.md", "tools/upgrade.py", "tools/remove.py", "tools/ee_pin.py", "tools/ee_permissions.py", "ee.lock", "ee-permissions.json", "tests/test_{app_versions,bundle,design_speech,ee_permissions,no_internal_refs,release,remove,upgrade}.py", "tests/factory_path_allowlist.txt"], doc: docs/areas/bundle-and-pins.md}
+  - {name: Factory Costs app, paths: ["apps/factory-costs/**"], doc: docs/areas/factory-costs.md}
+  - {name: Issue Radar EE, paths: ["apps/issue-radar-ee/**", "tests/test_idle_stops.py"], doc: apps/issue-radar-ee/docs/modules/README.md}
+  - {name: Carrier, paths: ["carrier/**"], doc: docs/areas/carrier.md}
+designs:
+  dir: docs/designs                # question 6
+  branches: feature/*
+  step_checks: [test, factory-docs, ai-review]   # #96: a step into a feature branch needs only these
+scope:
+  mode: own                        # question 16: only issues labelled `factory`
+  label: factory
+  adopt_wait_hours: 0.33           # #638: about 20 minutes before the merger takes on a person's labelled MR
+review:
+  models: [gpt-5.6-sol, claude-opus-5.5]   # question 14; #612: the first blocks more often, the second runs after it
+  calibration: .factory/review-calibration.md
+  rules: .factory/review-rules.yaml           # #156: review/repo_rules.py
+  # The default list, written out: with `evidence` below the default would swap public_api
+  # for ux (fcore.default_lenses), and #476 turns on the screenshots only.
+  lenses: [correctness, security, first_principles, tests_spec, public_api]
+  # #603: the built UI is not read; ee-ui-dist rebuilds it from its sources and fails on a difference.
+  skip:
+    - {paths: ["apps/issue-radar-ee/app/issue-radar-ee/ui/dist/**"], check: ee-ui-dist}
+  # #635: the cap counts heads blocked by either model, so the default 3 stopped !665 early; the owner chose 6.
+  max_blocked_rounds: 6
+# #476: a merge request that changes a UI source ships with a screenshot that opens (#456).
+evidence:
+  screenshot_when: ["apps/issue-radar-ee/ui/issue-radar-ee/**/*.tsx", "apps/factory-costs/ui/src/**/*.tsx"]
+  screenshot_except: ["**/*.test.tsx"]
+gate_paths:
+  - factory.yml
+  - factory/**
+  - merger/**
+  - review/**
+  - .factory/**
+  - templates/ci.gitlab.yml
+  - templates/github-workflow-factory.yml
+  - .gitlab-ci.yml
+  - .gitlab/**
+  - AGENTS.md
+  - .kiro/**
+  - docs/designs/**
+  - ee.lock
+  - ee-permissions.json
+  - requirements-dev.txt
+  - tools/build_bundle.py
+  - tools/release.py               # #257: the release jobs run it with the job token of a Maintainer
+  - tools/upgrade.py
+  - tools/test_budget.py            # #153: the weekly test-budget job runs it with an issue-writing token

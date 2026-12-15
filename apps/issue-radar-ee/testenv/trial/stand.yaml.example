@@ -1,0 +1,26 @@
+# ~/issue-radar-ee-stand/stand.yaml: the life-cycle trial's stand settings (docs/stand.md,
+# "The life-cycle trial's repositories"). Flat `key: value` lines; not a secret file.
+
+# The GitLab group of the trial's repositories. Not ee-probe: the seed's role tokens reach
+# every project there, and trial-repo.sh warns about it.
+trial_group: ee-trial
+
+# Ka-Boo's tag with its CI (S3); the kit's own is ws-t0.2.
+kaboo_tag: ws-t0.2
+# Where --mode kaboo takes Ka-Boo from when --kaboo-src and KABOO_SRC name nothing:
+# kaboo_src, a checkout on this machine, else kaboo_project of the stand's GitLab, cloned with
+# the person's token into the run folder.
+# kaboo_src: ~/src/ka-boo
+kaboo_project: ee-probe/ka-boo
+
+daily_limit: 10
+E2E_HOME_PREFIX: ~/ir-ee-e2e
+github_plan: free
+
+# Kept by the tester (tester.md, "The daily limit"):
+# trial_day: 2026-11-25
+# trial_count: 0
+
+# The trial person's GitLab password, for the pictures of the code host's pages (#459): a file of
+# one line, 0600, in the stand's folder; never in this file.
+# gitlab_person_password_file: ~/issue-radar-ee-stand/<host>/person-password

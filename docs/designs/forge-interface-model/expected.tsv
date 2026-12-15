@@ -1,0 +1,189 @@
+# model	invariants verdict	distinct states (on PASS)	verdict with Live
+MC_B1A_same_second_poll	PASS	97	PASS
+MC_B1B_same_second_replica	PASS	1455	PASS
+MC_B1C_same_second_lag_after_apply	PASS	274	PASS
+MC_B3A_ci_seed_old_failure	PASS	50	PASS
+MC_B3B_ci_new_head_after_seed	PASS	65	PASS
+MC_E7_target_push	PASS	8188	PASS
+MC_F1A_seed_approval	PASS	219	PASS
+MC_F1B_new_pr_conflicted	PASS	305	PASS
+MC_F1C_stale_list_mergeable	PASS	152	PASS
+MC_F2_ci_default_branch	PASS	24	PASS
+MC_F3_catch_up_page_cap	PASS	79105	PASS
+MC_F4A_old_notes_edited	PASS	554	PASS
+MC_F4B_note_parent_skip	PASS	629	PASS
+MC_F5_two_events_one_read	PASS	782	PASS
+MC_F6_deleted_comment	PASS	28999	PASS
+MC_N1_stale_checks	PASS	41	PASS
+MC_N2_restart_running_read	PASS	150	PASS
+MC_N4_approval_no_updated	PASS	62	PASS
+MC_P1_poll_paging	PASS	4913	PASS
+MC_P2_stale_replica	PASS	6288	PASS
+MC_P3_cache_and_writes	PASS	8934	PASS
+MC_P4_mix_issue_note	PASS	51394	PASS
+MC_P5_mix_mr_target	PASS	357573	PASS
+MC_R10A_same_second_two_lags	PASS	2478	PASS
+MC_R10B_same_second_two_lags_poll	PASS	463	PASS
+MC_R10C_two_lags_diff_seconds	PASS	4427	PASS
+MC_R10D_same_second_two_lags_github	PASS	2478	PASS
+MC_R10E_same_second_state_and_label	PASS	2478	PASS
+MC_R10F_comment_edited_twice_same_second	PASS	160886	PASS
+MC_R10G_mergeable_two_lags	PASS	21182	PASS
+MC_R10H_same_second_long_lag	PASS	3491	PASS
+MC_R10I_comment_long_lag	PASS	357745	PASS
+MC_R10J_mergeable_long_lag	PASS	30548	PASS
+MC_R11A_composite_read_two_replicas	PASS	2314	PASS
+MC_R11B_composite_read_gitlab	PASS	3851	PASS
+MC_R11C_composite_read_gitlab_polled	PASS	631	PASS
+MC_R11D_manual_job_replay	PASS	448	PASS
+MC_R11E_manual_job_stays_running	PASS	187	PASS
+MC_R12A_github_record_fresh_object_lags	PASS	34072	PASS
+MC_R12B_github_events_call_lags	PASS	1944	PASS
+MC_R12C_github_pr_pulls_call_lags	PASS	35194	PASS
+MC_R12D_gitlab_mr_call_lags	PASS	11165	PASS
+MC_R12E_github_pr_pulls_call_lags_same_second	PASS	7111	PASS
+MC_R12F_gitlab_checks_per_pipeline_lag	PASS	16227	PASS
+MC_R12G_github_checks_per_page_lag	PASS	2402	PASS
+MC_R12H_404_read_object_lags	PASS	2944	PASS
+MC_R12I_404_read_target_branch_lags	PASS	14564	PASS
+MC_R12R_redmine_same_second_long_lag	PASS	2288	PASS
+MC_R13A_gitlab_jobs_pages_split	PASS	575	PASS
+MC_R13B_gitlab_jobs_pages_split_fails_again	PASS	768	PASS
+MC_R13C_gitlab_mr_both_calls_lag	PASS	245291	PASS
+MC_R13D_github_pr_both_calls_lag_same_second	PASS	98738	PASS
+MC_R14A_gitlab_approvals_call_after_change	PASS	194627	PASS
+MC_R14B_github_reviews_page_after_change	PASS	139004	PASS
+MC_R14C_gitlab_links_both_calls_lag	PASS	55402	PASS
+MC_R14D_github_links_both_calls_lag_same_second	PASS	53680	PASS
+MC_R14E_gitlab_links_call_after_change	PASS	36569	PASS
+MC_R14F_github_issue_call_after_change_same_second	PASS	3605	PASS
+MC_R14G_gitlab_jobs_call_has_no_jobs_yet	FAIL		FAIL
+MC_R14H_poll_mark_date_after_page	PASS	27	PASS
+MC_R15A_gitlab_approvals_long_lag	PASS	7137	PASS
+MC_R15B_gitlab_links_long_lag	PASS	72641	PASS
+MC_R15C_github_pr_labels_long_lag	PASS	4629	PASS
+MC_R15D_404_target_branch_long_lag	PASS	20954	PASS
+MC_R15P_404_new_head_checks_lags	PASS	360	PASS
+MC_R15Q_404_target_branch_long_lag_then_push	PASS	148548	PASS
+MC_R15R_gitlab_manual_job_fails_after_pass_long_lag	PASS	5112	PASS
+MC_R15S_gitlab_manual_job_fails_after_pass	PASS	3323	PASS
+MC_R15T_github_long_lag_clock_moves	PASS	30336	PASS
+MC_R15U_target_branch_long_lag	PASS	52233	PASS
+MC_R15V_target_branch_lagging_read	PASS	25657	PASS
+MC_R15W_gitlab_labels_same_date_long_lag	PASS	2924	PASS
+MC_R15X1_github_label_consumer_live	PASS	75	PASS
+MC_R15X2_gitlab_approval_consumer_live	PASS	219	PASS
+MC_R15Y_github_title_long_lag	PASS	3491	PASS
+MC_R15Z_change_during_seed	PASS	2	PASS
+MC_R16A_github_delete_while_paging	PASS	113160	PASS
+MC_R16B_gitlab_delete_balanced	PASS	53216	PASS
+MC_R6A_parent_deleted_gitlab	PASS	88845	PASS
+MC_R6B_github_410	PASS	463	PASS
+MC_R6C_lagging_404_new_issue	PASS	170	PASS
+MC_R6D_gitlab_job_retry	PASS	158	PASS
+MC_R6E_github_transfer	PASS	463	PASS
+MC_R7B2_gitlab_note_same_second	PASS	20229	PASS
+MC_R7B3_async_mergeable	PASS	6159	PASS
+MC_R7B4A_deleted_pipeline	PASS	92	PASS
+MC_R7B4B_deleted_pipeline_lagging	PASS	431	PASS
+MC_R8_replay_holds_fuse	PASS	2888	PASS
+MC_R9A_replay_stream_gitlab	PASS	2888	PASS
+MC_R9B_replay_stream_github	PASS	380409	PASS
+MC_X1_lost_delivery	PASS	100	PASS
+MC_X2_fuse_off_race	PASS	115	PASS
+MC_bait01	PASS	297	FAIL-LIVE
+MC_bait02	PASS	3566	FAIL-LIVE
+MC_bait03	FAIL		FAIL
+MC_bait04	PASS	77	FAIL-LIVE
+MC_bait05	FAIL		FAIL
+MC_bait06	PASS	73	FAIL-LIVE
+MC_bait07	FAIL		FAIL
+MC_bait08	FAIL		FAIL
+MC_bait09	PASS	85567	FAIL-LIVE
+MC_bait10	PASS	470	FAIL-LIVE
+MC_bait11	PASS	187	FAIL-LIVE
+MC_bait12	PASS	21281	FAIL-LIVE
+MC_bait13	PASS	1405	FAIL-LIVE
+MC_bait14	PASS	86	FAIL-LIVE
+MC_bait15	FAIL		FAIL
+MC_bait16	PASS	52	FAIL-LIVE
+MC_bait17	PASS	52	FAIL-LIVE
+MC_bait18	FAIL		FAIL
+MC_bait19	FAIL		FAIL
+MC_bait20	FAIL		FAIL
+MC_bait21	FAIL		FAIL
+MC_bait22	FAIL		FAIL
+MC_bait23	FAIL		FAIL
+MC_bait24	PASS	298	FAIL-LIVE
+MC_bait25	FAIL		FAIL
+MC_bait26	FAIL		FAIL
+MC_bait27	FAIL		FAIL
+MC_bait28	FAIL		FAIL
+MC_bait29	PASS	26	FAIL-LIVE
+MC_bait30	FAIL		FAIL
+MC_bait31	FAIL		FAIL
+MC_bait32	FAIL		FAIL
+MC_bait33	FAIL		FAIL
+MC_bait34	FAIL		FAIL
+MC_bait35	FAIL		FAIL
+MC_bait36	FAIL		FAIL
+MC_bait37	FAIL		FAIL
+MC_bait38	PASS	141824	FAIL-LIVE
+MC_bait39	PASS	2	FAIL-LIVE
+MC_pre_fixed_final_tie_K4_D1	FAIL		FAIL
+MC_pre_fixed_final_tie_K5_D3	FAIL		FAIL
+MC_pre_fixed_r10_R11A_composite_read_two_replicas	FAIL		FAIL
+MC_pre_fixed_r10_R11B_composite_read_gitlab	FAIL		FAIL
+MC_pre_fixed_r10_R11C_composite_read_gitlab_polled	FAIL		FAIL
+MC_pre_fixed_r10_R11D_manual_job_replay	PASS	422	PASS
+MC_pre_fixed_r10_R11E_manual_job_stays_running	PASS	180	FAIL-LIVE
+MC_pre_fixed_r11_R12A_github_record_fresh_object_lags	FAIL		FAIL
+MC_pre_fixed_r11_R12B_github_events_call_lags	PASS	17056	PASS
+MC_pre_fixed_r11_R12C_github_pr_pulls_call_lags	FAIL		FAIL
+MC_pre_fixed_r11_R12D_gitlab_mr_call_lags	PASS	11165	PASS
+MC_pre_fixed_r11_R12E_github_pr_pulls_call_lags_same_second	PASS	6632	PASS
+MC_pre_fixed_r11_R12F_gitlab_checks_per_pipeline_lag	PASS	16227	PASS
+MC_pre_fixed_r11_R12G_github_checks_per_page_lag	PASS	2402	PASS
+MC_pre_fixed_r11_R12H_404_read_object_lags	PASS	2018	PASS
+MC_pre_fixed_r11_R12I_404_read_target_branch_lags	PASS	15196	PASS
+MC_pre_fixed_r12_R13A_gitlab_jobs_pages_split	FAIL		FAIL
+MC_pre_fixed_r12_R13B_gitlab_jobs_pages_split_fails_again	FAIL		FAIL
+MC_pre_fixed_r13_R14A_gitlab_approvals_call_after_change	FAIL		FAIL
+MC_pre_fixed_r13_R14B_github_reviews_page_after_change	FAIL		FAIL
+MC_pre_fixed_r13_R14C_gitlab_links_both_calls_lag	PASS	55402	PASS
+MC_pre_fixed_r13_R14D_github_links_both_calls_lag_same_second	PASS	53680	PASS
+MC_pre_fixed_r13_R14E_gitlab_links_call_after_change	FAIL		FAIL
+MC_pre_fixed_r13_R14F_github_issue_call_after_change_same_second	FAIL		FAIL
+MC_pre_fixed_r13_R14H_poll_mark_date_after_page	PASS	26	FAIL-LIVE
+MC_pre_fixed_r14_R10H_same_second_long_lag	FAIL		FAIL
+MC_pre_fixed_r14_R10I_comment_long_lag	FAIL		FAIL
+MC_pre_fixed_r14_R10J_mergeable_long_lag	FAIL		FAIL
+MC_pre_fixed_r14_R15A_gitlab_approvals_long_lag	FAIL		FAIL
+MC_pre_fixed_r14_R15B_gitlab_links_long_lag	FAIL		FAIL
+MC_pre_fixed_r14_R15C_github_pr_labels_long_lag	FAIL		FAIL
+MC_pre_fixed_r14_R15D_404_target_branch_long_lag	PASS	12306	PASS
+MC_pre_fixed_r15_R15P_404_new_head_checks_lags	PASS	360	PASS
+MC_pre_fixed_r15_R15Q_404_target_branch_long_lag_then_push	FAIL		FAIL
+MC_pre_fixed_r15_R15R_gitlab_manual_job_fails_after_pass_long_lag	FAIL		FAIL
+MC_pre_fixed_r15_R15S_gitlab_manual_job_fails_after_pass	FAIL		FAIL
+MC_pre_fixed_r15_R15T_github_long_lag_clock_moves	FAIL		FAIL
+MC_pre_fixed_r15_R15U_target_branch_long_lag	FAIL		FAIL
+MC_pre_fixed_r15_R15V_target_branch_lagging_read	FAIL		FAIL
+MC_pre_fixed_r15_R15W_gitlab_labels_same_date_long_lag	FAIL		FAIL
+MC_pre_fixed_r15_R15X1_github_label_consumer_live	FAIL		FAIL
+MC_pre_fixed_r15_R15X2_gitlab_approval_consumer_live	FAIL		FAIL
+MC_pre_fixed_r15_R15Y_github_title_long_lag	FAIL		FAIL
+MC_pre_fixed_r15_R15Z_change_during_seed	PASS	2	FAIL-LIVE
+MC_pre_fixed_r16_R16A_github_delete_while_paging	PASS	136712	FAIL-LIVE
+MC_pre_fixed_r16_R16B_gitlab_delete_balanced	PASS	63392	FAIL-LIVE
+MC_pre_fixed_r9_R10A_same_second_two_lags	FAIL		FAIL
+MC_pre_fixed_r9_R10B_same_second_two_lags_poll	FAIL		FAIL
+MC_pre_fixed_r9_R10C_two_lags_diff_seconds	PASS	4427	PASS
+MC_pre_fixed_r9_R10D_same_second_two_lags_github	FAIL		FAIL
+MC_pre_fixed_r9_R10E_same_second_state_and_label	FAIL		FAIL
+MC_pre_fixed_r9_R10F_comment_edited_twice_same_second	FAIL		FAIL
+MC_pre_fixed_r9_R10G_mergeable_two_lags	FAIL		FAIL
+MC_tie_K4_D1	PASS	688	PASS
+MC_tie_K4_D2	PASS	2296	PASS
+MC_tie_K5_D2	PASS	8660	PASS
+MC_tie_K5_D3	PASS	20670	PASS

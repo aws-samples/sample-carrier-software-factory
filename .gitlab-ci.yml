@@ -1,0 +1,267 @@
+include:
+  - local: .factory/ci.gitlab.yml
+  # The repository's own checks (test, ee-install, ee-backend, ee-ui, ee-ui-dist): on a push to the default
+  # branch from there, on a merge request through factory-plan and the `checks` child pipeline.
+  - local: .gitlab/checks.yml
+
+# A new push cancels the older pipeline of the same ref, so the two do not queue for the same
+# runners. On the default branch too (the owner, #99): the newest full run covers every merge
+# before it, and a red one is traced back through the merges since the last green run.
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+default:
+  interruptible: true
+
+# #720 part 4: factory-replay is no check while no tier in factory.yml lists it (it has been off
+# since 2026-11-21), so its plan job and its child pipeline are not created: they only queued for
+# runners and held the merger, which waits while a child runs. `rules:` cannot read factory.yml,
+# so this variable says it; tests/test_factory_replay.py keeps it "off" exactly while no tier
+# lists factory-replay. A project CI/CD variable of the same name overrides it for one run.
+variables:
+  FACTORY_REPLAY: "off"
+
+# #134: a merge request's checks are planned before any starts. factory-plan
+# (.gitlab/test-select/plan.py) writes the child pipeline with only the needed jobs of
+# .gitlab/checks.yml and plan.json, which says for every check whether it runs and why; the
+# merger reads both. A check that is not needed is not created: GitLab shows no green or yellow
+# job for work that was not done, on the merge request and in the list of merge requests.
+factory-plan:
+  image: public.ecr.aws/docker/library/python:3.12   # has git, which the selection runs
+  # After factory-tier (#5): a merge request that cannot merge as it is (a required screenshot
+  # is missing) fails there, and no check is planned or run.
+  needs: [factory-tier]
+  script:
+    - python3 -I -m pip install -q --disable-pip-version-check --require-hashes -r factory/requirements-ci.txt
+    - python3 .gitlab/test-select/plan.py checks --out plan
+  artifacts:
+    paths: [plan/]
+    expire_in: 30 days
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"   # the weekly budget run is that job alone
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# The planned checks. `strategy: depend`: this job, and so the merge request's pipeline, has
+# the child pipeline's status.
+checks:
+  needs: [factory-plan]
+  interruptible: true
+  trigger:
+    include:
+      - artifact: plan/child.yml
+        job: factory-plan
+    strategy: depend
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Issue Radar EE's backend tests on the release in apps/issue-radar-ee/CORE (#67, step 2 of
+# docs/designs/factory-lifecycle.md). Until #455 two more rows ran v0.12.0 with and without its
+# core patch, which #644 removed: EE no longer runs on v0.12. The script is `.ee-backend-cores` in .gitlab/checks.yml (#189): a merge request
+# that changes what it reads runs it there on the CORE release (`ee-backend-core`), so a change
+# that breaks a core-coupled test is red on its own pipeline, not first on the default branch.
+# Only a default-branch pipeline writes the built-core cache.
+ee-backend-cores:
+  extends: .ee-backend-cores
+  parallel:
+    matrix:
+      - EE_STOCK_REV: core       # the release named in apps/issue-radar-ee/CORE
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"   # the weekly budget run is that job alone
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables:
+        EE_CACHE_POLICY: pull-push
+
+# The installer bundle (#177): on every pipeline of the default branch, first the EE zip of this
+# commit (dist/ee-head/), which the release button carries (#262, decision D9 of the release
+# design: a release never waits for a pin move); then the EE zip of ee.lock's commit
+# (apps/issue-radar-ee/tools/build-release.sh), checked against ee.lock (tools/ee_pin.py zip),
+# and the bundle of this commit (tools/build_bundle.py, which refuses a pin older than
+# apps/issue-radar-ee/). Red while ee.lock is behind the EE this commit carries, or when the
+# pinned EE no longer builds to the pinned zip: the pin went stale for a week before #177 and
+# nothing turned red. Allowed to fail, like test-map: a stale pin no longer holds a release, and
+# a red default branch would hold every merge. The zips, their sha256 and the bundle are kept as
+# artifacts: the release jobs take dist/ee-head/ from here.
+ee-bundle:
+  image: public.ecr.aws/docker/library/node:24   # website/ needs node >= 22.12; has git and python3
+  # npm ci of the core's website/ (about 860 MB) and the UI build: the large runner.
+  tags: [arch:amd64, size:large]
+  timeout: 45m
+  allow_failure: true
+  variables:
+    GIT_DEPTH: "0"   # the pin check counts the commits after ee.lock's commit
+  script:
+    - apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq zip python3-pip >/dev/null
+    - python3 -I -m pip install -q --break-system-packages --require-hashes -r factory/requirements-ci.txt
+    - |
+      set -euo pipefail
+      # build-release.sh reads the tag of apps/issue-radar-ee/CORE in a Kiro Crew clone; blobs on demand.
+      git clone -q --filter=blob:none https://github.com/kirodotdev/KiroCrew.git /tmp/kc
+      # The EE of this commit, for the release button (#262): built first, so a pin that does not
+      # build or is behind never takes it away. The same zip as the pin's when the pin is this commit.
+      PIN=$(sed -n 's/^commit=//p' ee.lock)
+      bash apps/issue-radar-ee/tools/build-release.sh /tmp/kc --ref HEAD --out dist/ee-head
+      echo "built EE zip of this commit ${CI_COMMIT_SHA:0:12}: $(sha256sum dist/ee-head/issue-radar-ee-*.zip)"
+      # The EE of ee.lock's commit: its zip must be the pinned one, byte for byte (a zip names
+      # the commit it was built from, so one built here at HEAD never matches a pin).
+      bash apps/issue-radar-ee/tools/build-release.sh /tmp/kc --ref "$PIN" --out dist/ee
+      ZIP=$(ls dist/ee/issue-radar-ee-*.zip)
+      echo "built EE zip at the pin ${PIN:0:12}: $(sha256sum "$ZIP")"
+      uv run --no-project --python 3.12 tools/ee_pin.py zip "$ZIP"
+      # The bundle of HEAD: refused while a commit after the pin changes apps/issue-radar-ee/.
+      # A bundle comes from a tag only (#74): HEAD gets a local stand tag, never pushed.
+      git tag -f "stand-ci-${CI_COMMIT_SHORT_SHA}" HEAD
+      if ! uv run --no-project --python 3.12 tools/build_bundle.py --ee-zip "$ZIP" --ee-repo . --ref HEAD --out dist; then
+        echo "ee.lock is behind this commit's EE: a stand build needs a pin move; a release does not (it carries dist/ee-head/, #262)"
+        exit 1
+      fi
+  artifacts:
+    when: always
+    paths: [dist/]
+    expire_in: 30 days
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"   # the weekly budget run is that job alone
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# The release button (#257; the release design of !308, sections 3 and 4): in every
+# pipeline of the default branch, `release: [patch]`, `[minor]` and `[major]`, and the same for
+# `release-rehearsal`, which writes the rehearsal channel, a tag `vX.Y.Z-test.N` and its release
+# page titled "Rehearsal" only. Pressed
+# by hand (only an account that may merge into the default branch can press it), after the checks
+# of the commit and with the EE zip of that commit from its ee-bundle job (#262); tools/release.py does the eight steps
+# with the job token of the person who pressed. One resource group, so two presses never run at
+# once; not interruptible, so a newer commit never cancels a release half done. Allowed to fail:
+# an unpressed or a red press leaves the default branch's pipeline as its checks left it.
+.release:
+  image: public.ecr.aws/docker/library/python:3.12   # has git; release.py needs no package
+  needs:
+    - test
+    - ee-install
+    - ee-backend
+    - ee-ui
+    - job: ee-bundle
+      artifacts: true   # dist/ee-head/issue-radar-ee-*.zip, the EE zip of this commit (#262)
+  interruptible: false
+  resource_group: release
+  allow_failure: true
+  variables:
+    GIT_DEPTH: "0"   # the version is read from every tag; the pin check counts commits
+  parallel:
+    matrix:
+      - KIND: [patch, minor, major]
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"   # the weekly budget run is that job alone
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+
+release:
+  extends: .release
+  script:
+    - git fetch --quiet --force --tags origin
+    - python3 tools/release.py run --kind "$KIND" --ee-zip "$(ls dist/ee-head/issue-radar-ee-*.zip)" --out dist-release
+
+release-rehearsal:
+  extends: .release
+  script:
+    - git fetch --quiet --force --tags origin
+    - python3 tools/release.py run --kind "$KIND" --rehearsal --ee-zip "$(ls dist/ee-head/issue-radar-ee-*.zip)" --out dist-release
+
+# The test budget (#102): once a week, from a pipeline schedule with FACTORY_SCHEDULE=test-budget
+# on the default branch, test lines against product lines, kept for 400 days; above a churn of
+# 0.5 it opens or updates one issue (FACTORY_ISSUE_TOKEN, a token that may write issues; without
+# it the job says so and writes no issue).
+test-budget:
+  image: public.ecr.aws/docker/library/python:3.12
+  variables:
+    GIT_DEPTH: "0"
+  # Allowed to fail, so the weekly run never reads as the default branch failing (#112). The
+  # price: a token that cannot write the issue shows only as a warning on that pipeline.
+  allow_failure: true
+  script:
+    - python3 tools/test_budget.py --out test-budget.json --issue
+  artifacts:
+    when: always          # the record is kept when only the issue could not be written
+    paths: [test-budget.json]
+    expire_in: 400 days
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $FACTORY_SCHEDULE == "test-budget" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# The test-to-code map (#98) for the merge requests' selection: which tests of the `test` suite
+# and of the EE backend suite (as ee-backend runs it, without tests/install) ran each line.
+# After every merge into the default branch the map is updated, not rebuilt (#117,
+# .gitlab/test-select/update.sh): only the tests the diff since the map's commit affects rerun,
+# with coverage, and their rows are spliced into the map. Only when there is no map (or with
+# TEST_MAP_FULL=1 on a pipeline of the default branch) do both suites run in full. The job
+# exists only on the default branch, so no merge request waits for it; the plain jobs there stay
+# the full run that catches what a selection missed. A failure here means no new map: the next
+# merge updates from the older one, and merge requests run every test once the map is more than
+# MAX_AGE commits old (selection.py, rule 1), so it does not turn the branch red.
+test-map:
+  image: public.ecr.aws/docker/library/python:3.12
+  tags: [arch:amd64, size:large]
+  timeout: 60m
+  allow_failure: true
+  script:
+    - bash .gitlab/test-select/update.sh
+  artifacts:
+    paths: [test-map/map.json.gz]
+    expire_in: 30 days
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"   # the weekly budget run is that job alone
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    # #720: a feature branch keeps a map of its own, so its merge requests select their tests
+    # (factory.yml designs.branches; .gitlab/ee-ui/trusted.py FEATURE_BRANCHES).
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^feature\//
+
+# The replay jobs exist only on a merge request that can be T5 (#99: a skipped job is no
+# warning): it changes a path of T5's `paths` in factory.yml (tests/test_ci_checks.py keeps
+# the two lists the same), AGENTS.md or its template (T5 by the triager's label), or the merge
+# request has the label tier::5. A T5 merge request without them has no factory-replay, and
+# the merger refuses it as "required check did not run": set tier::5 on the merge request.
+.factory-replay-rules:
+  rules:
+    - if: $FACTORY_REPLAY != "on"   # #720: off while no tier lists factory-replay (above)
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)tier::5(,|$)/
+      when: always
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [factory.yml, "factory/**/*", "merger/**/*", "review/**/*", ".factory/**/*",
+                templates/ci.gitlab.yml, templates/github-workflow-factory.yml, templates/triage-prompt.md,
+                templates/design-prompt.md, templates/backlog-triage-prompt.md,
+                templates/agents-factory-section.md, "skills/kirocrew-factory/**/*", tools/factory_replay.py,
+                tools/replay-agent.sh, templates/additional-prompt.md, AGENTS.md]
+      when: always
+
+# factory-replay (#87) as a child pipeline planned like `checks` (#134). factory-replay-plan
+# keeps of .gitlab/replay.yml the merger part and the check always, the triage part only when a
+# triage text changes and the review part only when a review prompt does, so no replay job ends
+# green with nothing replayed; it reads the tier from factory-tier, and when the tier does not
+# need factory-replay (or the merge request is out of scope) the child has only
+# `no-check-needed`. The child starts after the two AI reviews, so fewer agents run at once (the
+# model service throttles).
+factory-replay-plan:
+  image: public.ecr.aws/docker/library/python:3.12
+  needs: [factory-tier]   # FACTORY_CHECKS, FACTORY_IN_SCOPE (dotenv)
+  script:
+    - python3 -I -m pip install -q --disable-pip-version-check --require-hashes -r factory/requirements-ci.txt
+    - python3 .gitlab/test-select/plan.py replay --out plan-replay
+  artifacts:
+    paths: [plan-replay/]
+    expire_in: 30 days
+  rules: !reference [.factory-replay-rules, rules]
+
+replay:
+  needs: [factory-replay-plan, ai-review-claude-opus-5-5, ai-review-gpt-5-6-sol]
+  interruptible: true
+  trigger:
+    include:
+      - artifact: plan-replay/replay.yml
+        job: factory-replay-plan
+    strategy: depend
+  rules: !reference [.factory-replay-rules, rules]

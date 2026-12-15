@@ -1,0 +1,83 @@
+# Issue Radar EE config, Redmine multi-repo variant (docs/modules/tracker.md,
+# multi-repo.md). testenv/stand-redmine.sh renders it next to secrets.yaml as
+# multi-redmine.yaml:
+#   {{url}}          the GitLab web address
+#   {{host}}         its host name (also in the gateway's dashboard.gitlab_hosts)
+#   {{redmine_url}}  how the gateway reaches Redmine: http://127.0.0.1:3000 on the
+#                    stand, http://127.0.0.1:13000 through an SSM port-forward
+#
+# Both repositories take their issues from the Redmine project ee-multi. An issue
+# whose Repos field is empty belongs to ee-probe/calc (primary). The built-in
+# merger closes the issue once every repository in Repos has merged its part.
+# Use this file OR stand-calc.yaml / beta-kaboo.yaml on one gateway, not both:
+# the binding ids are the same, so applying this one moves those bindings to Redmine.
+
+version: 1
+
+credentials:
+  stand-operator:   {kind: file, path: secrets.yaml, key: operator}
+  stand-automation: {kind: file, path: secrets.yaml, key: automation}
+  stand-crew-alpha: {kind: file, path: secrets.yaml, key: crew_alpha}
+  stand-triager:    {kind: file, path: secrets.yaml, key: triager}
+  stand-merger:     {kind: crew-vault, name: IR_EE_MERGER_TOKEN}   # Settings -> Secrets: secrets.yaml's merger key
+  rm-operator:      {kind: file, path: secrets.yaml, key: redmine_operator}
+  rm-automation:    {kind: file, path: secrets.yaml, key: redmine_automation}
+  rm-triager:       {kind: file, path: secrets.yaml, key: redmine_triager}
+  rm-merger:        {kind: file, path: secrets.yaml, key: redmine_merger}
+
+forges:
+  stand:
+    kind: gitlab
+    host: {{host}}
+    roles: {operator: stand-operator, automation: stand-automation}
+
+workspace_root: ~/ee-ws
+
+bindings:
+  - id: stand-calc
+    forge: stand
+    project: ee-probe/calc
+    tracker:
+      kind: redmine
+      url: {{redmine_url}}
+      project: ee-multi
+      primary: true
+      roles: {operator: rm-operator, automation: rm-automation, triager: rm-triager, merger: rm-merger}
+    roles: {triager: stand-triager, merger: stand-merger}
+    settings:
+      crew_writable_labels: ["tier::1"]
+    crews:
+      - name: Alpha
+        credential: stand-crew-alpha
+        author: {name: EE Crew Alpha, email: crew-alpha@ee-probe.invalid}
+        scope: "tier::1"
+        model: auto
+    steps:
+      merger:
+        kind: builtin
+        rules_file: .issue-radar-ee/merge.yml
+        every_secs: 60
+
+  - id: beta-kaboo
+    forge: stand
+    project: ee-probe/ka-boo
+    tracker:
+      kind: redmine
+      url: {{redmine_url}}
+      project: ee-multi
+      primary: false
+      roles: {operator: rm-operator, automation: rm-automation, triager: rm-triager, merger: rm-merger}
+    roles: {triager: stand-triager, merger: stand-merger}
+    settings:
+      crew_writable_labels: ["tier::1"]
+    crews:
+      - name: Alpha
+        credential: stand-crew-alpha
+        author: {name: EE Crew Alpha, email: crew-alpha@ee-probe.invalid}
+        scope: "tier::1"
+        model: auto
+    steps:
+      merger:
+        kind: builtin
+        rules_file: .issue-radar-ee/merge.yml
+        every_secs: 60

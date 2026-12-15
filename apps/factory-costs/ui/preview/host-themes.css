@@ -1,0 +1,86 @@
+/* Kiro Crew host theme variables (kiro-light / kiro-dark), transcribed from the
+ * Kiro Crew dashboard stylesheet so the preview renders the app the way the host
+ * does. Preview only; never shipped in dist/. */
+:root { --font-body: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace; --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; }
+html[data-theme="kiro-light"] {
+  --bg:#fff;
+  --bg-accent:#f5f5f5;
+  --bg-elevated:#fff;
+  --bg-hover:#f0f0f0;
+  --card:#fff;
+  --card-fg:#19161d;
+  --card-hl:#00000008;
+  --panel:#fafafa;
+  --panel-strong:#f5f5f5;
+  --chrome:#fffffff2;
+  --text:#4a464f;
+  --text-strong:#19161d;
+  --muted:#5e5966;
+  --muted-strong:#4a464f;
+  --border:#e4e4e7;
+  --border-strong:#d4d4d8;
+  --border-hover:#a1a1aa;
+  --accent:#8e48ff;
+  --accent-fg:#fff;
+  --accent-hover:#7a35e0;
+  --accent-subtle:#8e48ff1f;
+  --accent-glow:#8e48ff26;
+  --ring:#8e48ff;
+  --ok:#008543;
+  --ok-subtle:#0085431f;
+  --warn:#a38a00;
+  --warn-fg:#000;
+  --warn-subtle:#a38a001a;
+  --danger:#d92544;
+  --danger-fg:#fff;
+  --danger-subtle:#d925441a;
+  --info:#285092;
+  --aim:#8041e6;
+  --aim-subtle:#8041e61f;
+  --clarify:#a38a00;
+  --clarify-subtle:#a38a000f;
+  --shadow-sm:0 1px 2px #0000000f;
+  --shadow-md:0 4px 12px #00000014,0 0 0 1px #0000000a;
+  --shadow-lg:0 12px 28px #0000001f;
+  color-scheme:light;
+}
+html[data-theme="kiro-dark"] {
+  --bg:#19161d;
+  --bg-accent:#1c1922;
+  --bg-elevated:#211d25;
+  --bg-hover:#28242e;
+  --card:#211d25;
+  --card-fg:#f2f1f4;
+  --card-hl:#ffffff0a;
+  --panel:#211d25;
+  --panel-strong:#28242e;
+  --chrome:#19161df2;
+  --text:#dcdadf;
+  --text-strong:#f2f1f4;
+  --muted:#938f9b;
+  --muted-strong:#5e5966;
+  --border:#352f3d;
+  --border-strong:#4a464f;
+  --border-hover:#5e5966;
+  --accent:#8e48ff;
+  --accent-fg:#fff;
+  --accent-hover:#9f63ff;
+  --accent-subtle:#b27fff29;
+  --accent-glow:#8e48ff4d;
+  --ring:#8e48ff;
+  --ok:#008543;
+  --ok-subtle:#00854326;
+  --warn:#e0b94d;
+  --warn-subtle:#e0b94d1f;
+  --danger:#f94359;
+  --danger-subtle:#f943591f;
+  --info:#6f9ae0;
+  --aim:#c19aff;
+  --aim-subtle:#c19aff26;
+  --clarify:#e0b94d;
+  --clarify-subtle:#e0b94d14;
+  --shadow-sm:0 1px 2px #0000004d;
+  --shadow-md:0 4px 12px #00000059,0 0 0 1px #ffffff05;
+  --shadow-lg:0 12px 28px #00000073;
+  color-scheme:dark;
+}

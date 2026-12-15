@@ -1,0 +1,12 @@
+{
+ "number": 49,
+ "title": "\"Merge\" merges a merge request with a failed pipeline in one click",
+ "body": "## What happens\nOn a merge request whose pipeline failed, \"Merge\" merges at once, with no question and no message. The page has two \"Approve\" buttons that act differently, and after an approval nothing says it worked.\n\n## Expected\n\"Merge\" on a merge request that is not green asks once and names the failed checks. One Approve per page, and after it the page says it is approved and what happens next.\n\nInvented for the replay (#265).",
+ "author": "ada",
+ "created_at": "2026-11-15T14:26:04.709Z",
+ "comments": [],
+ "triaged_at": "2026-11-15T14:28:54.839Z",
+ "triaged": "T3",
+ "tier": "T3",
+ "tier_why": "is T3"
+}

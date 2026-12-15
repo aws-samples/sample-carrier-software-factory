@@ -1,0 +1,171 @@
+{
+ "number": 73,
+ "title": "Invented record !73: a change for the replay",
+ "body": "Fixes #65\n\nAn invented description of a real change of this repository, for the replay (#265).",
+ "source": "crew/factory/issue-65",
+ "head": "6592002508a691c76ab9dc28d1fcfd9292bb7a5f",
+ "labels": [],
+ "author": "crew-bot",
+ "now": "2026-11-16T11:16:23.672Z",
+ "started": "2026-11-15T22:38:00.927Z",
+ "checks": [
+  [
+   "ai-review-claude-opus-5-5",
+   "success"
+  ],
+  [
+   "ai-review-gpt-5-6-sol",
+   "success"
+  ],
+  [
+   "ee-backend",
+   "success"
+  ],
+  [
+   "ee-install",
+   "success"
+  ],
+  [
+   "ee-ui",
+   "success"
+  ],
+  [
+   "factory-docs",
+   "success"
+  ],
+  [
+   "factory-tier",
+   "success"
+  ],
+  [
+   "review-comment-claude-opus-5-5",
+   "success"
+  ],
+  [
+   "review-comment-gpt-5-6-sol",
+   "success"
+  ],
+  [
+   "test",
+   "success"
+  ]
+ ],
+ "anchors": {},
+ "comments": [
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### AI review, `gpt-5.6-sol`: BLOCK\n\nThe review blocks this change. Commit `6592002508a691c76ab9dc28d1fcfd9292bb7a5f`. The check `ai-review-gpt-5-6-sol` is what the merger reads; this comment reports it.",
+   "2026-11-15T22:34:22.975Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### AI review, `claude-opus-5.5`: BLOCK\n\nThe review blocks this change. Commit `6592002508a691c76ab9dc28d1fcfd9292bb7a5f`. The check `ai-review-claude-opus-5-5` is what the merger reads; this comment reports it.",
+   "2026-11-15T22:35:45.137Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `65920025`: check not green: ai-review-claude-opus-5-5=failed, ai-review-gpt-5-6-sol=failed (T3: #65 is T3).\n\n<!-- factory-merger sha=6592002508a691c76ab9dc28d1fcfd9292bb7a5f reason=check not green: ai-review-claude-opus-5 -->",
+   "2026-11-15T22:58:37.125Z"
+  ],
+  [
+   "ada",
+   "/factory override ai-review 6592002508a691c76ab9dc28d1fcfd9292bb7a5f block model=gpt-5.6-sol: it's ok for now",
+   "2026-11-16T08:53:49.725Z"
+  ],
+  [
+   "ada",
+   "/factory override ai-review 6592002508a691c76ab9dc28d1fcfd9292bb7a5f block model=gpt-5.6-sol: it's ok for now",
+   "2026-11-16T08:54:20.672Z"
+  ],
+  [
+   "crew-bot",
+   "An invented reply for the replay (#265).",
+   "2026-11-16T08:59:11.735Z"
+  ]
+ ],
+ "approvers": [
+  "ada"
+ ],
+ "approved_at": "2026-11-16T08:53:53.125Z",
+ "paths": [
+  "apps/issue-radar-ee/docs/modules/identities.md",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_design.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_design_cmd.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_design_handover.py"
+ ],
+ "versions": [
+  [
+   "6592002508a691c76ab9dc28d1fcfd9292bb7a5f",
+   "2026-11-15T22:37:58.648Z"
+  ],
+  [
+   "9dc08d19dc62a4bade85e34daaa97e1881fd8bf2",
+   "2026-11-15T22:29:58.612Z"
+  ]
+ ],
+ "mr_events": [],
+ "issues": {
+  "65": {
+   "events": [
+    [
+     "2026-11-15T21:34:22.967Z",
+     "add",
+     "factory",
+     "ada"
+    ],
+    [
+     "2026-11-15T21:34:32.926Z",
+     "add",
+     "tier::2",
+     "ada"
+    ],
+    [
+     "2026-11-15T21:42:21.208Z",
+     "add",
+     "crew: in progress",
+     "crew-bot"
+    ],
+    [
+     "2026-11-15T22:38:12.325Z",
+     "add",
+     "tier::3",
+     "crew-bot"
+    ],
+    [
+     "2026-11-15T22:38:12.325Z",
+     "add",
+     "crew: needs human",
+     "crew-bot"
+    ],
+    [
+     "2026-11-15T22:38:12.325Z",
+     "remove",
+     "crew: in progress",
+     "crew-bot"
+    ]
+   ],
+   "open": true,
+   "title": "Invented issue #65",
+   "body": "An invented issue for the replay (#265).",
+   "author": "other-bot-1",
+   "comments": [
+    [
+     "crew-bot",
+     "<!-- kirocrew-crew v=1 id=c_c468d6b7 phase=resolved pr=73 updated=2026-11-16T11:20:00Z -->\nAn invented reply for the replay (#265).",
+     "2026-11-15T21:42:07.388Z"
+    ],
+    [
+     "crew-bot",
+     "An invented reply for the replay (#265).",
+     "2026-11-15T22:30:14.354Z"
+    ],
+    [
+     "crew-bot",
+     "An invented reply for the replay (#265).",
+     "2026-11-15T22:38:10.368Z"
+    ]
+   ]
+  }
+ },
+ "merged_by": "merger-bot"
+}

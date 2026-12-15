@@ -1,0 +1,15 @@
+# CI of the Issue Radar EE test project (testenv/stand-factory in issue-radar-ee).
+# The factory merger merges only when the `check` job passed on the merge
+# request's head (factory.yml, tier T1).
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+check:
+  image: public.ecr.aws/docker/library/python:3.12-bookworm
+  variables:
+    PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  script:
+    - pip install -q pytest
+    - python -m pytest -q

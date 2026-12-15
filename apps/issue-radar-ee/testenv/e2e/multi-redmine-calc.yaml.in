@@ -1,0 +1,84 @@
+# Issue Radar EE config for scenario (b) of testenv/e2e/scenario.v0.1.md:
+# ee-probe/calc2 and ee-probe/calc3 take their issues from the Redmine project
+# ee-multi; the built-in merger closes an issue once every repository in its Repos
+# field has merged its part. scenario-redmine.sh renders it next to secrets.yaml:
+#   {{url}} the GitLab web address, {{host}} its host, {{redmine_url}} how the
+#   gateway reaches Redmine (an SSM port-forward to the stand's 127.0.0.1:3000).
+# Bindings of their own: ee-probe/calc and its binding stand-calc stay on GitLab
+# issues for the other scenarios, so no binding changes its tracker while its crews
+# run (docs/e2e-v0.1.md, finding 7). calc2's triage crew triages in Redmine through
+# ee-tracker, as the triager's Redmine account.
+
+version: 1
+
+credentials:
+  stand-operator:   {kind: file, path: secrets.yaml, key: operator}
+  stand-automation: {kind: file, path: secrets.yaml, key: automation}
+  stand-crew-alpha: {kind: file, path: secrets.yaml, key: crew_alpha}
+  stand-triager:    {kind: file, path: secrets.yaml, key: triager}
+  stand-merger:     {kind: file, path: secrets.yaml, key: merger}
+  rm-operator:      {kind: file, path: secrets.yaml, key: redmine_operator}
+  rm-automation:    {kind: file, path: secrets.yaml, key: redmine_automation}
+  rm-triager:       {kind: file, path: secrets.yaml, key: redmine_triager}
+  rm-merger:        {kind: file, path: secrets.yaml, key: redmine_merger}
+
+forges:
+  stand:
+    kind: gitlab
+    host: {{host}}
+    roles: {operator: stand-operator, automation: stand-automation}
+
+workspace_root: ~/ee-ws
+
+bindings:
+  - id: stand-calc2
+    forge: stand
+    project: ee-probe/calc2
+    tracker:
+      kind: redmine
+      url: {{redmine_url}}
+      project: ee-multi
+      primary: true
+      roles: {operator: rm-operator, automation: rm-automation, triager: rm-triager, merger: rm-merger}
+    roles: {triager: stand-triager, merger: stand-merger}
+    settings:
+      crew_writable_labels: ["tier::1"]
+    crews:
+      - name: Triage
+        role: triager
+        prompt_file: factory/triage-prompt.md
+        scope: "!tier::*"
+      - name: Alpha
+        credential: stand-crew-alpha
+        author: {name: EE Crew Alpha, email: crew-alpha@ee-probe.invalid}
+        scope: "tier::1"
+        model: auto
+    steps:
+      merger:
+        kind: builtin
+        rules_file: .issue-radar-ee/merge.yml
+        every_secs: 60
+
+  - id: stand-calc3
+    forge: stand
+    project: ee-probe/calc3
+    tracker:
+      kind: redmine
+      url: {{redmine_url}}
+      project: ee-multi
+      primary: false
+      roles: {operator: rm-operator, automation: rm-automation, triager: rm-triager, merger: rm-merger}
+    roles: {triager: stand-triager, merger: stand-merger}
+    settings:
+      crew_writable_labels: ["tier::1"]
+    crews:
+      - name: Alpha
+        credential: stand-crew-alpha
+        author: {name: EE Crew Alpha, email: crew-alpha@ee-probe.invalid}
+        scope: "tier::1"
+        model: auto
+    steps:
+      merger:
+        kind: builtin
+        rules_file: .issue-radar-ee/merge.yml
+        every_secs: 60

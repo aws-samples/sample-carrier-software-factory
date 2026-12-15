@@ -1,0 +1,163 @@
+{
+ "number": 63,
+ "title": "Invented record !63: a change for the replay",
+ "body": "Closes #57\n\nAn invented description of a real change of this repository, for the replay (#265).",
+ "source": "crew/bode/issue-57",
+ "head": "fd768288a300ae03d23bfe6d5cfd27080e16dce3",
+ "labels": [],
+ "author": "other-bot-1",
+ "now": "2026-11-15T16:21:36.640Z",
+ "started": "2026-11-15T16:11:45.152Z",
+ "checks": [
+  [
+   "ai-review-claude-opus-5-5",
+   "success"
+  ],
+  [
+   "ai-review-gpt-5-6-sol",
+   "success"
+  ],
+  [
+   "ee-install",
+   "success"
+  ],
+  [
+   "factory-docs",
+   "success"
+  ],
+  [
+   "factory-tier",
+   "success"
+  ],
+  [
+   "review-comment-claude-opus-5-5",
+   "success"
+  ],
+  [
+   "review-comment-gpt-5-6-sol",
+   "success"
+  ],
+  [
+   "test",
+   "success"
+  ]
+ ],
+ "anchors": {},
+ "comments": [
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### AI review, `claude-opus-5.5`: PASS\n\nNo blocking finding. Commit `fd768288a300ae03d23bfe6d5cfd27080e16dce3`. The check `ai-review-claude-opus-5-5` is what the merger reads; this comment reports it.",
+   "2026-11-15T15:38:38.220Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### AI review, `gpt-5.6-sol`: FAILED\n\nThe review did not finish with a verdict (see the job's log): not checked is not clean. Commit `fd768288a300ae03d23bfe6d5cfd27080e16dce3`. The check `ai-review-gpt-5-6-sol` is what the merger reads; this comment reports it.",
+   "2026-11-15T15:40:23.231Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `e0ff0bcb`: check not green: ai-review-gpt-5-6-sol=failed (T2: #57 is T2).\n\n<!-- factory-merger sha=e0ff0bcbbebef4d2b28546efe617d7320a7b8772 reason=check not green: ai-review-gpt-5-6-sol=f -->",
+   "2026-11-15T15:40:35.659Z"
+  ],
+  [
+   "other-bot-1",
+   "<!-- factory-disposition -->\nAn invented reply for the replay (#265).",
+   "2026-11-15T16:01:25.671Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `78bf967a`: check not green: ai-review-gpt-5-6-sol=failed (T2: #57 is T2).\n\n<!-- factory-merger sha=78bf967a46aee582b31abdab5035a2352e5858e0 reason=check not green: ai-review-gpt-5-6-sol=f -->",
+   "2026-11-15T16:06:19.933Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `fd768288`: check not green: ai-review-gpt-5-6-sol=failed (T2: #57 is T2).\n\n<!-- factory-merger sha=fd768288a300ae03d23bfe6d5cfd27080e16dce3 reason=check not green: ai-review-gpt-5-6-sol=f -->",
+   "2026-11-15T16:15:15.438Z"
+  ],
+  [
+   "ada",
+   "/factory override ai-review fd768288a300ae03d23bfe6d5cfd27080e16dce3 blocker model=gpt-5.6-sol: let's move on",
+   "2026-11-15T16:17:03.338Z"
+  ]
+ ],
+ "approvers": [
+  "ada"
+ ],
+ "approved_at": "2026-11-15T16:17:12.879Z",
+ "paths": [
+  "apps/issue-radar-ee/docs/dev-and-test.md",
+  "apps/issue-radar-ee/docs/modules/ui.md",
+  "apps/issue-radar-ee/ui/issue-radar-ee/components/IssueList.tsx",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/NoIssuesYet.tsx",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/issuesCopy.ts",
+  "apps/issue-radar-ee/ui/tests-ee/NoIssues.test.tsx"
+ ],
+ "versions": [
+  [
+   "fd768288a300ae03d23bfe6d5cfd27080e16dce3",
+   "2026-11-15T16:11:43.368Z"
+  ],
+  [
+   "78bf967a46aee582b31abdab5035a2352e5858e0",
+   "2026-11-15T16:01:06.430Z"
+  ],
+  [
+   "e0ff0bcbbebef4d2b28546efe617d7320a7b8772",
+   "2026-11-15T15:34:47.974Z"
+  ]
+ ],
+ "mr_events": [],
+ "issues": {
+  "57": {
+   "events": [
+    [
+     "2026-11-15T14:26:25.036Z",
+     "add",
+     "factory",
+     "ada"
+    ],
+    [
+     "2026-11-15T14:33:06.366Z",
+     "add",
+     "tier::3",
+     "triager-bot"
+    ],
+    [
+     "2026-11-15T14:53:43.488Z",
+     "add",
+     "tier::2",
+     "ada"
+    ],
+    [
+     "2026-11-15T14:53:47.943Z",
+     "remove",
+     "tier::3",
+     "ada"
+    ],
+    [
+     "2026-11-15T15:21:33.239Z",
+     "add",
+     "crew: in progress",
+     "other-bot-1"
+    ]
+   ],
+   "open": true,
+   "title": "Invented issue #57",
+   "body": "An invented issue for the replay (#265).",
+   "author": "ada",
+   "comments": [
+    [
+     "other-bot-2",
+     "**Triage: T3 (Behaviour change).** The issue asks that an empty repository's issue list say \"No issues yet\" with how to file one, instead of \"No matching Issues. Try clearing a filter in the sidebar.\" That changes a message, and no doc states the empty list's text.\n<!-- factory-triage -->\nAn invented reply for the replay (#265).",
+     "2026-11-15T14:32:31.678Z"
+    ],
+    [
+     "other-bot-1",
+     "<!-- kirocrew-crew v=1 id=c_95e930ba phase=resolved pr=63 updated=2026-11-15T16:23:00Z -->\nAn invented reply for the replay (#265).",
+     "2026-11-15T15:21:34.759Z"
+    ]
+   ]
+  }
+ },
+ "merged_by": "merger-bot"
+}

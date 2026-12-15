@@ -1,0 +1,28 @@
+{
+  // Typecheck of the Issue Radar EE frontend and its own tests, run by ui/port-tests.sh
+  // from the `website/` directory of a Kiro Crew checkout (the script copies this file
+  // there, beside the dashboard's tsconfig.app.json it extends).
+  //
+  // The dashboard's own check (`tsc -p tsconfig.app.json`) is not enough for the fork:
+  // it leaves every test file out, and it has no path for `@kirocrew/app-sdk`, the one
+  // module the EE bundle takes from the host through the import map. Here that name
+  // resolves to the host source the import map points at, as in vitest.ee.config.ts.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    // No cache: the dashboard's cache file must not be written from this project.
+    // port-tests.sh adds --incremental --tsBuildInfoFile when EE_UI_TSBUILDINFO is set, a file
+    // outside the dashboard, so the dashboard's cache file is still never written.
+    "incremental": false,
+    "tsBuildInfoFile": null,
+    "types": ["vitest/globals", "@testing-library/jest-dom"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@kirocrew/app-sdk": ["./src/app-sdk/index.ts"]
+    }
+  },
+  // The fork, its own tests and fixtures (staged as src/test/eeown-*), and the
+  // dashboard's global declarations, which the host files they import rely on.
+  "include": ["src/**/*.d.ts", "src/apps/issue-radar-ee", "src/test/eeown-*"],
+  // The upstream tests ported into the fork's directory describe upstream's types.
+  "exclude": ["src/apps/issue-radar-ee/**/*.test.ts", "src/apps/issue-radar-ee/**/*.test.tsx"]
+}

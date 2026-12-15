@@ -1,0 +1,4 @@
+# factory-docs baseline: debt accepted at assessment. Shrink it, never grow it
+# without a person's approval (factory/** is a gate path).
+PATH AGENTS.md: factory/review-calibration.md
+PATH apps/issue-radar-ee/docs/modules/README.md: docs/dev-and-test.md

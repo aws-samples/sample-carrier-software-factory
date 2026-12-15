@@ -1,0 +1,12 @@
+# .issue-radar-ee/merge.yml: the built-in merger's rule (docs/modules/merger.md),
+# seeded by testenv/stand-seed.sh. Used by the Redmine multi-repo variant of the
+# config (multi-redmine.yaml), whose merger step is the built-in one: it closes a
+# Redmine issue only when every repository in its Repos field has merged its part.
+version: 1
+merge:
+  approvals: 1
+  approvers: [ee-operator]
+  checks: [check]
+  pipeline: success
+  method: merge
+  delete_branch: true

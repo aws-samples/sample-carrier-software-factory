@@ -1,0 +1,289 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Issue Radar EE beta instance: one EC2 host running a Kiro Crew gateway with the
+  issue-radar-ee app. Reached only through SSM (no inbound rule, gateway on
+  127.0.0.1). Deployed and removed by deploy.sh / delete.sh in this directory;
+  see docs/beta-instance.md.
+
+Parameters:
+  InstanceName:
+    Type: String
+    Default: ir-ee-beta
+    AllowedPattern: "[A-Za-z0-9][A-Za-z0-9._-]{0,62}"
+    Description: Value of the Name tag on the instance and its resources.
+  Owner:
+    Type: String
+    AllowedPattern: "[A-Za-z0-9._@-]{1,64}"
+    Description: Value of the owner tag (for example your login).
+  InstanceType:
+    Type: String
+    Default: t3.large
+    AllowedValues: [t3.medium, t3.large, t3.xlarge, m7i.large, m7i.xlarge]
+    Description: >-
+      t3.large (2 vCPU, 8 GiB) runs the gateway plus a few crew sessions;
+      t3.medium (4 GiB) runs the gateway and one or two sessions.
+  VolumeSizeGiB:
+    Type: Number
+    Default: 30
+    MinValue: 20
+    MaxValue: 200
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC of the subnet; deploy.sh passes the default VPC.
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: >-
+      A subnet with a route to the internet (the box downloads Kiro Crew and talks
+      to the forge and to SSM). deploy.sh passes a default subnet of the default VPC.
+  ImageId:
+    Type: AWS::EC2::Image::Id
+    Description: >-
+      An Amazon Linux 2023 x86_64 AMI. deploy.sh resolves the latest one on create
+      and keeps it on update (a new image replaces the instance and its disk).
+
+Resources:
+  # Only what the SSM agent needs for Run Command and port forwarding (#628): no
+  # Parameter Store, no S3, no Secrets Manager, nothing else. Files reach the box
+  # through presigned URLs made by the operator (deploy.sh).
+  SsmAgentPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    # Deliberate (#630): the wildcards below are the narrowest the actions allow.
+    Metadata:
+      cdk_nag:
+        rules_to_suppress:
+          - id: AwsSolutions-IAM5
+            reason: The ec2messages and ssmmessages actions have no resource-level permissions, so "*" is their only resource; the registration call is held to this account's and region's instances (instance/* and managed-instance/*), as the instance ID is not known before the stack makes it.
+      cfn_nag:
+        rules_to_suppress:
+          - id: W13
+            reason: The ec2messages and ssmmessages actions have no resource-level permissions, so "*" is their only resource; the registration call is held to this account's and region's instances.
+    Properties:
+      Description: >-
+        Issue Radar EE beta: the SSM agent registers the instance (UpdateInstanceInformation),
+        takes Run Command messages (ec2messages) and carries sessions and port forwards (ssmmessages).
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # The Service Authorization Reference lists two resource types for this
+          # action: an EC2 instance and an SSM managed instance. Both are allowed,
+          # each to this account and region only.
+          - Sid: RegisterInstance
+            Effect: Allow
+            Action: ssm:UpdateInstanceInformation
+            Resource:
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*
+              - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:managed-instance/*
+          # These two services have no resource-level permissions: "*" is the only resource.
+          - Sid: RunCommandAndSessions
+            Effect: Allow
+            Action:
+              - ec2messages:AcknowledgeMessage
+              - ec2messages:DeleteMessage
+              - ec2messages:FailMessage
+              - ec2messages:GetEndpoint
+              - ec2messages:GetMessages
+              - ec2messages:SendReply
+              - ssmmessages:CreateControlChannel
+              - ssmmessages:CreateDataChannel
+              - ssmmessages:OpenControlChannel
+              - ssmmessages:OpenDataChannel
+            Resource: "*"
+
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Ref SsmAgentPolicy
+      Tags:
+        - {Key: Name, Value: !Ref InstanceName}
+        - {Key: owner, Value: !Ref Owner}
+        - {Key: purpose, Value: issue-radar-ee-beta}
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+
+  # No ingress rules at all. Egress only to TCP 443 and 22 (#628). DNS, the time
+  # service and IMDS are link-local or the VPC resolver, which a security group does
+  # not filter. A forge on another port needs its own rule (docs/beta-instance.md).
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    # Deliberate (#630): the box downloads from and talks to hosts whose addresses are not fixed.
+    Metadata:
+      cfn_nag:
+        rules_to_suppress:
+          - id: W5
+            reason: Egress to 0.0.0.0/0 on TCP 443 and 22 only - Kiro Crew and package downloads, the forge and SSM have no fixed addresses; no other port and no inbound rule.
+    Properties:
+      GroupDescription: Issue Radar EE beta, no inbound access (SSM only)
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS out - Kiro Crew and package downloads, the forge API, SSM
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+          Description: SSH out - git to a forge over SSH
+      Tags:
+        - {Key: Name, Value: !Ref InstanceName}
+        - {Key: owner, Value: !Ref Owner}
+        - {Key: purpose, Value: issue-radar-ee-beta}
+
+  # Short-lived drop box for the files deploy.sh hands to the box (secrets.yaml,
+  # the EE source archive). Private, encrypted, TLS only; objects are deleted by
+  # deploy.sh right after the box fetched them and expire after a day regardless.
+  DropBucket:
+    Type: AWS::S3::Bucket
+    # Deliberate (#628), each with its reason. cfn-guard takes no reason, so its
+    # rules are named here:
+    #   S3_BUCKET_VERSIONING_ENABLED, S3_BUCKET_DEFAULT_LOCK_ENABLED: either would
+    #     keep a deleted secrets.yaml; deploy.sh deletes each object once fetched.
+    #   S3_BUCKET_LOGGING_ENABLED: an object lives for seconds and expires in a day;
+    #     only deploy.sh writes it, and the box reads it through a presigned URL.
+    #   S3_BUCKET_REPLICATION_ENABLED: a copy in another bucket would outlive the
+    #     delete, which is the point of the drop box.
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: Access logging - an object lives for seconds and expires in a day; only deploy.sh writes it and the box reads it through a presigned URL.
+          - id: CKV_AWS_21
+            comment: Versioning would keep a deleted secrets.yaml; deploy.sh deletes each object once the box fetched it.
+      cfn_nag:
+        rules_to_suppress:
+          - id: W35
+            reason: Access logging - an object lives for seconds and expires in a day; only deploy.sh writes it and the box reads it through a presigned URL.
+      cdk_nag:
+        rules_to_suppress:
+          - id: AwsSolutions-S1
+            reason: Access logging - an object lives for seconds and expires in a day; only deploy.sh writes it and the box reads it through a presigned URL.
+      guard:
+        SuppressedRules:
+          - S3_BUCKET_VERSIONING_ENABLED
+          - S3_BUCKET_DEFAULT_LOCK_ENABLED
+          - S3_BUCKET_LOGGING_ENABLED
+          - S3_BUCKET_REPLICATION_ENABLED
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-drops
+            Status: Enabled
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+      Tags:
+        - {Key: Name, Value: !Ref InstanceName}
+        - {Key: owner, Value: !Ref Owner}
+        - {Key: purpose, Value: issue-radar-ee-beta}
+
+  DropBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    # S3_BUCKET_SSL_REQUESTS_ONLY (cfn-guard): false positive. The rule wants the
+    # literal Resource "*"; TlsOnly below denies every s3:* call without TLS on
+    # the bucket and on every object in it, which is all this policy covers.
+    Metadata:
+      guard:
+        SuppressedRules:
+          - S3_BUCKET_SSL_REQUESTS_ONLY
+    Properties:
+      Bucket: !Ref DropBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt DropBucket.Arn
+              - !Sub "${DropBucket.Arn}/*"
+            Condition:
+              Bool: {aws:SecureTransport: "false"}
+
+  Instance:
+    Type: AWS::EC2::Instance
+    # Deliberate (#628), each with its reason. cfn-guard takes no reason, so its
+    # rules are named here:
+    #   EC2_INSTANCE_NO_PUBLIC_IP: the address is for egress only (the default VPC
+    #     has no NAT); the security group admits no inbound traffic.
+    #   EC2_INSTANCES_IN_VPC: false positive; SubnetId is set on the network
+    #     interface below, so the instance is in the VPC.
+    #   EBS_OPTIMIZED_INSTANCE: false positive; every InstanceType allowed above
+    #     (t3, m7i) is EBS-optimized by default.
+    #   EC2_INSTANCE_DETAILED_MONITORING_ENABLED: one beta box; nothing reads
+    #     one-minute metrics, and they cost per instance.
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_88
+            comment: The public address is for egress only (no NAT in the default VPC); no inbound rule.
+      cdk_nag:
+        rules_to_suppress:
+          - id: AwsSolutions-EC28
+            reason: Detailed monitoring - one beta box; nothing reads one-minute metrics, and they cost per instance.
+          - id: AwsSolutions-EC29
+            reason: Termination protection - delete.sh removes the stack and its instance on purpose, and deploy.sh makes a new one; protection would make that delete fail.
+      guard:
+        SuppressedRules:
+          - EC2_INSTANCE_NO_PUBLIC_IP
+          - EC2_INSTANCES_IN_VPC
+          - EBS_OPTIMIZED_INSTANCE
+          - EC2_INSTANCE_DETAILED_MONITORING_ENABLED
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref InstanceProfile
+      MetadataOptions:
+        HttpTokens: required
+        HttpPutResponseHopLimit: 1
+        HttpEndpoint: enabled
+      NetworkInterfaces:
+        # A public address only for egress: the default VPC has no NAT. The
+        # security group admits no inbound traffic.
+        - DeviceIndex: "0"
+          SubnetId: !Ref SubnetId
+          GroupSet: [!Ref SecurityGroup]
+          AssociatePublicIpAddress: true
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeType: gp3
+            VolumeSize: !Ref VolumeSizeGiB
+            Encrypted: true
+            DeleteOnTermination: true
+      PropagateTagsToVolumeOnCreation: true
+      # No user data: everything that runs on the box is sent by deploy.sh over
+      # SSM, so a re-run updates it without replacing the instance.
+      Tags:
+        - {Key: Name, Value: !Ref InstanceName}
+        - {Key: owner, Value: !Ref Owner}
+        - {Key: purpose, Value: issue-radar-ee-beta}
+
+Outputs:
+  InstanceId:
+    Value: !Ref Instance
+  DropBucketName:
+    Value: !Ref DropBucket
+  InstanceType:
+    Value: !Ref InstanceType

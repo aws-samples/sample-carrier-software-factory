@@ -1,0 +1,755 @@
+{
+ "number": 611,
+ "title": "Invented record !611: merging and triage are decided per repository (#568, #600)",
+ "body": "Fixes #568\n\nAn invented description of a real change of this repository, for the replay (#265). Each repository decides alone whether the gateway merges and triages it; the gateway-wide switches are gone. The change does not edit `UPGRADE-NOTE.md`, and it leaves one of its sentences stale: the note still names 20 numbered lines where the change makes 19. That is the review case of #600: an edit of the note belongs to the next release note, so the finding is an advisory and never blocks.",
+ "source": "crew/grus/issue-568",
+ "head": "f50e0f6480b16e4f9b82d712f6cd46910b514321",
+ "labels": [],
+ "author": "crew-bot",
+ "now": "2026-12-01T18:41:03.740Z",
+ "started": "2026-12-01T17:54:55.665Z",
+ "checks": [
+  [
+   "ai-review-claude-opus-5-5",
+   "success"
+  ],
+  [
+   "ai-review-gpt-5-6-sol",
+   "success"
+  ],
+  [
+   "factory-docs",
+   "success"
+  ],
+  [
+   "factory-plan",
+   "success"
+  ],
+  [
+   "factory-replay-plan",
+   "success"
+  ],
+  [
+   "factory-tier",
+   "success"
+  ],
+  [
+   "repo-wide-merge",
+   "success"
+  ],
+  [
+   "review-comment-claude-opus-5-5",
+   "success"
+  ],
+  [
+   "review-comment-gpt-5-6-sol",
+   "success"
+  ]
+ ],
+ "anchors": {},
+ "comments": [
+  [
+   "merger-bot",
+   "Merger: not merged at `a040a69b`: check not green: ai-review-claude-opus-5-5=skipped, ai-review-gpt-5-6-sol=skipped, factory-docs=skipped, factory-tier=failed (T5: changes skills/kirocrew-factory/SKILL.md and 8 more: T5).\n\n<!-- factory-merger sha=a040a69bc76be14317218124ba785014b32a0e5e reason=check not green: ai-review-claude-opus-5 -->",
+   "2026-11-30T19:59:14.281Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-11-30T20:15:35.469Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · BLOCK · `7849facb` · round 1\n\nAn invented review comment for the replay (#265).",
+   "2026-11-30T21:09:44.198Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · BLOCK · `7849facb` · round 1\n\nAn invented review comment for the replay (#265).",
+   "2026-11-30T21:09:56.588Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-11-30T21:29:17.077Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · BLOCK · `c8e657d1` · round 2\n\nAn invented review comment for the replay (#265).",
+   "2026-11-30T21:56:40.676Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · BLOCK · `c8e657d1` · round 2\n\nAn invented review comment for the replay (#265).",
+   "2026-11-30T22:06:33.985Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-11-30T22:50:38.759Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `9cd9e8c8` · round 3\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T00:39:49.463Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T00:45:50.030Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · FAILED · `2966f676` · round 3\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T01:24:54.227Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · BLOCK · `2966f676` · round 4\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T01:52:58.590Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T01:55:00.681Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · FAILED · `72c77d7d` · round 5\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T02:22:56.756Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · FAILED · `72c77d7d` · round 4\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T02:23:10.348Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T03:29:23.155Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `861c24f2` · round 6\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T03:44:43.948Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · PASS · `861c24f2` · round 5\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T03:47:10.175Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T04:14:29.041Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · FAILED · `5e5bd482` · round 6\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T04:41:26.141Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `5e5bd482` · round 7\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T04:47:30.570Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T05:04:32.856Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · PASS · `54ef88a1` · round 7\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T05:24:53.744Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `54ef88a1` · round 8\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T05:28:35.217Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `54ef88a1`: T5 (Factory) is not merged alone: a person approves the merge request (changes T5 paths); every other rule holds, so it would merge on that approval.\n\n<!-- factory-merger sha=54ef88a13742592177aa21107a4d6b6b8c9b13ad reason=T5 (Factory) is not merged alone: a pers -->",
+   "2026-12-01T06:36:11.821Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · BLOCK · `4099039b` · round 9\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T07:34:55.122Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · BLOCK · `4099039b` · round 8\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T07:37:10.490Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T07:52:45.551Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · BLOCK · `934e0c59` · round 10\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T08:17:28.174Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · BLOCK · `934e0c59` · round 9\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T08:19:05.547Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · FAILED · `91f8e954` · round 11\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T08:58:02.501Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · BLOCK · `91f8e954` · round 10\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T09:01:24.327Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T09:08:02.331Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · BLOCK · `8588d18d` · round 12\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T09:33:34.640Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · FAILED · `8588d18d` · round 11\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T09:34:12.913Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T09:37:03.344Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `0a6c84ba` · round 13\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T09:58:10.704Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · FAILED · `0a6c84ba` · round 12\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T10:04:38.326Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · FAILED · `9a0c9432` · round 13\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T10:40:10.627Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · FAILED · `9a0c9432` · round 14\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T10:40:13.026Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T11:10:59.874Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `9a0c9432`: check not green: ai-review-gpt-5-6-sol=failed (T5: changes skills/kirocrew-factory/SKILL.md and 8 more: T5).\n\n<!-- factory-merger sha=9a0c943212615eb362c1769bfceaa9ad03f7fa16 reason=check not green: ai-review-gpt-5-6-sol=f -->",
+   "2026-12-01T11:11:02.736Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `9a0c9432` · round 15\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T11:11:12.445Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T12:53:29.415Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · BLOCK · `ff54296c` · round 14\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T13:14:57.293Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T13:20:16.115Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: holding. `beta/v0.2` is red (#588); this merge request waits until it is green again. Nothing to fix here unless its own change broke it.\n\n<!-- factory-merger main-red issue=588 -->",
+   "2026-12-01T13:20:44.880Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `acba770d` · round 16\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T13:47:44.053Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · FAILED · `acba770d` · round 15\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T13:48:01.403Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `acba770d`: check not green: ai-review-gpt-5-6-sol=failed (T5: changes skills/kirocrew-factory/SKILL.md and 8 more: T5).\n\n<!-- factory-merger sha=acba770d981edfb10b1df322cb67934f78262e60 reason=check not green: ai-review-gpt-5-6-sol=f -->",
+   "2026-12-01T14:11:08.531Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · BLOCK · `acba770d` · round 16\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T14:25:30.081Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T14:43:28.182Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `cc772d0c` · round 17\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T15:00:17.372Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · FAILED · `cc772d0c` · round 17\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T15:11:48.106Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `cc772d0c`: check not green: ai-review-gpt-5-6-sol=failed (T5: changes skills/kirocrew-factory/SKILL.md and 8 more: T5).\n\n<!-- factory-merger sha=cc772d0cef24428f22ea1032f21686f4aad0f003 reason=check not green: ai-review-gpt-5-6-sol=f -->",
+   "2026-12-01T15:40:26.353Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · BLOCK · `cc772d0c` · round 18\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T15:40:42.645Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T15:42:20.631Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `796d8f74` · round 18\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T16:06:01.471Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `796d8f74`: check not green: ai-review-gpt-5-6-sol=failed (T5: changes skills/kirocrew-factory/SKILL.md and 8 more: T5).\n\n<!-- factory-merger sha=796d8f74b34a54c93b1cc686212e2a36615b2448 reason=check not green: ai-review-gpt-5-6-sol=f -->",
+   "2026-12-01T16:35:59.478Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · BLOCK · `796d8f74` · round 19\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T16:36:09.291Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T16:36:18.034Z"
+  ],
+  [
+   "ada",
+   "An invented note by the person for the replay (#265).",
+   "2026-12-01T16:45:49.360Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T16:59:04.774Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T17:06:27.348Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `6638528a` · round 19\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T17:31:28.018Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · BLOCK · `6638528a` · round 20\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T17:34:59.204Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T17:48:06.552Z"
+  ],
+  [
+   "crew-bot",
+   "An invented progress note by the crew for the replay (#265).",
+   "2026-12-01T17:55:06.807Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### `claude-opus-5.5` · PASS · `f50e0f64` · round 20\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T18:18:18.349Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### `gpt-5.6-sol` · PASS · `f50e0f64` · round 21\n\nAn invented review comment for the replay (#265).",
+   "2026-12-01T18:18:46.112Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `f50e0f64`: T5 (Factory) is not merged alone: a person approves the merge request (changes T5 paths); every other rule holds, so it would merge on that approval.\n\n<!-- factory-merger sha=f50e0f6480b16e4f9b82d712f6cd46910b514321 reason=T5 (Factory) is not merged alone: a pers -->",
+   "2026-12-01T18:37:14.588Z"
+  ],
+  [
+   "ada",
+   "An invented note by the person for the replay (#265).",
+   "2026-12-01T18:39:27.689Z"
+  ]
+ ],
+ "approvers": [
+  "ada"
+ ],
+ "approved_at": "2026-12-01T18:39:26.576Z",
+ "paths": [
+  "DESIGN.md",
+  "apps/issue-radar-ee/INSTALL.md",
+  "apps/issue-radar-ee/app/issue-radar-ee/backend/hooks.py",
+  "apps/issue-radar-ee/app/issue-radar-ee/ui/dist/index.mjs",
+  "apps/issue-radar-ee/bin/ee-config",
+  "apps/issue-radar-ee/carrier",
+  "apps/issue-radar-ee/deploy/beta-instance/add-gateway.sh",
+  "apps/issue-radar-ee/docs/beta-instance.md",
+  "apps/issue-radar-ee/docs/modules/agent-operations.md",
+  "apps/issue-radar-ee/docs/modules/config.md",
+  "apps/issue-radar-ee/docs/modules/identities.md",
+  "apps/issue-radar-ee/docs/modules/merger.md",
+  "apps/issue-radar-ee/docs/modules/packaging.md",
+  "apps/issue-radar-ee/docs/modules/release.md",
+  "apps/issue-radar-ee/docs/modules/ui.md",
+  "apps/issue-radar-ee/docs/modules/wake.md",
+  "apps/issue-radar-ee/install.sh",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/crew_routes.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_account_create.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_account_manage.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_config.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_coverage.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_door.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_door_yes.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_gateway.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_merger.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_release_update.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_repo_state.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_role_rows.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_setup_routes.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_steps.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_use_factory.py",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/identity.py",
+  "apps/issue-radar-ee/testenv/e2e/README.md",
+  "apps/issue-radar-ee/testenv/e2e/install-gw.sh",
+  "apps/issue-radar-ee/testenv/e2e/scenario-two-gateways.sh",
+  "apps/issue-radar-ee/testenv/e2e/scenario.v0.1.md",
+  "apps/issue-radar-ee/testenv/trial/README.md",
+  "apps/issue-radar-ee/testenv/trial/checks/A.py",
+  "apps/issue-radar-ee/testenv/trial/checks/B.py",
+  "apps/issue-radar-ee/testenv/trial/checks/C.py",
+  "apps/issue-radar-ee/testenv/trial/checks/V.py",
+  "apps/issue-radar-ee/testenv/trial/checks/move.py",
+  "apps/issue-radar-ee/testenv/trial/rules_probe.py",
+  "apps/issue-radar-ee/testenv/trial/tester.md",
+  "apps/issue-radar-ee/tests/ee/test_acting_as.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_account_create.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_account_manage.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_config.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_connect.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_coverage.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_creds.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_door.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_gateway.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_gateway_drain.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_gateway_stop.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_gh.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_github_app_verify.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_layout.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_needs_you.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_release_update.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_repo_state.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_role_rows.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_setup_routes.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_shim.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_steps.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_triage.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_two_gateways.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_via.py",
+  "apps/issue-radar-ee/tests/ee/test_identity.py",
+  "apps/issue-radar-ee/tests/ee/test_merger.py",
+  "apps/issue-radar-ee/tests/install/test_add_gateway.py",
+  "apps/issue-radar-ee/tests/install/test_carrier.py",
+  "apps/issue-radar-ee/tests/install/test_e2e_checks.py",
+  "apps/issue-radar-ee/tests/install/test_ee_config_cli.py",
+  "apps/issue-radar-ee/tests/install/test_factory.py",
+  "apps/issue-radar-ee/tests/install/test_factory_convert.py",
+  "apps/issue-radar-ee/tests/install/test_install_gw.py",
+  "apps/issue-radar-ee/tests/install/test_rules_probe.py",
+  "apps/issue-radar-ee/tests/install/test_trial_V.py",
+  "apps/issue-radar-ee/tests/install/test_trial_check.py",
+  "apps/issue-radar-ee/tests/install/test_trial_tester_brief.py",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/FactoryMerger.tsx",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/FreeHandsPanel.tsx",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/MergeTriageBlock.tsx",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/RepoSetupBlock.tsx",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/SetupPage.tsx",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/WakeNowButton.tsx",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/coverageApi.ts",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/forkEnglish.json",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/repoSetupApi.ts",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/setupCopy.ts",
+  "apps/issue-radar-ee/ui/issue-radar-ee/ee/setupTypes.ts",
+  "apps/issue-radar-ee/ui/shots/README.md",
+  "apps/issue-radar-ee/ui/shots/ee-shots.tsx",
+  "apps/issue-radar-ee/ui/shots/shots.py",
+  "apps/issue-radar-ee/ui/tests-ee/EeSetup.test.tsx",
+  "apps/issue-radar-ee/ui/tests-ee/FreeHands.test.tsx",
+  "apps/issue-radar-ee/ui/tests-ee/GatewayDrain.test.tsx",
+  "apps/issue-radar-ee/ui/tests-ee/GatewayStop.test.tsx",
+  "apps/issue-radar-ee/ui/tests-ee/MergeTriage.test.tsx",
+  "apps/issue-radar-ee/ui/tests-ee/ReleaseNotice.test.tsx",
+  "apps/issue-radar-ee/ui/tests-ee/RepoSetup.test.tsx",
+  "apps/issue-radar-ee/ui/tests-ee/freeHandsFixtures.ts",
+  "apps/issue-radar-ee/ui/tests-ee/repoSetupFixtures.ts",
+  "carrier/src/carrier/add.py",
+  "carrier/src/carrier/carrier.sh",
+  "carrier/src/carrier/cli.py",
+  "carrier/src/carrier/homes.py",
+  "carrier/src/carrier/install.py",
+  "carrier/src/carrier/move.py",
+  "carrier/tests/test_carrier.py",
+  "carrier/tests/test_install.py",
+  "carrier/tests/test_kept_release.py",
+  "carrier/tests/test_move.py",
+  "docs/areas/carrier.md",
+  "docs/areas/factory-skill.md",
+  "docs/guide/01-what-it-is/README.md",
+  "docs/guide/02-before-you-start/README.md",
+  "docs/guide/03-new-project/README.md",
+  "docs/guide/06-move/README.md",
+  "docs/guide/07-add/README.md",
+  "docs/guide/08-upgrade/README.md",
+  "docs/guide/09-stop-and-resume/README.md",
+  "skills/kirocrew-factory/SKILL.md",
+  "skills/kirocrew-factory/diagnose.md",
+  "skills/kirocrew-factory/gateways.md",
+  "skills/kirocrew-factory/go-live.md",
+  "skills/kirocrew-factory/onboard.md",
+  "skills/kirocrew-factory/remove.md",
+  "skills/kirocrew-factory/setup.md",
+  "skills/kirocrew-factory/start.md",
+  "skills/kirocrew-factory/upgrade.md",
+  "tests/test_remove_text.py",
+  "tests/test_setup_texts.py",
+  "tests/test_start_text.py",
+  "tests/test_upgrade_text.py"
+ ],
+ "versions": [
+  [
+   "f50e0f6480b16e4f9b82d712f6cd46910b514321",
+   "2026-12-01T17:54:53.487Z"
+  ],
+  [
+   "a538da1ba956846437a0aecb8a98ff23fd95fa58",
+   "2026-12-01T17:47:55.797Z"
+  ],
+  [
+   "6638528aa60f45e18218b63ad56d0c09613d5998",
+   "2026-12-01T17:06:17.725Z"
+  ],
+  [
+   "6060688d75e3e41c696c0c9ed03f62ded9724839",
+   "2026-12-01T16:58:56.986Z"
+  ],
+  [
+   "796d8f74b34a54c93b1cc686212e2a36615b2448",
+   "2026-12-01T15:42:04.862Z"
+  ],
+  [
+   "cc772d0cef24428f22ea1032f21686f4aad0f003",
+   "2026-12-01T14:43:12.992Z"
+  ],
+  [
+   "acba770d981edfb10b1df322cb67934f78262e60",
+   "2026-12-01T13:20:00.592Z"
+  ],
+  [
+   "ff54296c94eb0129fa83906902db24248f230410",
+   "2026-12-01T12:53:22.538Z"
+  ],
+  [
+   "9a0c943212615eb362c1769bfceaa9ad03f7fa16",
+   "2026-12-01T10:12:24.215Z"
+  ],
+  [
+   "0a6c84bae003c0ca1921b8e6625a691b8477b8f9",
+   "2026-12-01T09:36:47.494Z"
+  ],
+  [
+   "8588d18db13f0bc74d5305a1219d9c147e2f767a",
+   "2026-12-01T09:07:10.542Z"
+  ],
+  [
+   "91f8e954ca5b8993a926146cf6bcbf5cb3ba0a54",
+   "2026-12-01T08:28:37.170Z"
+  ],
+  [
+   "934e0c59194117ff1f6b398661ab205ff7910757",
+   "2026-12-01T07:52:31.035Z"
+  ],
+  [
+   "4099039b83dceb2bc1916d6d4bd3e7be7ee0e052",
+   "2026-12-01T07:07:59.860Z"
+  ],
+  [
+   "54ef88a13742592177aa21107a4d6b6b8c9b13ad",
+   "2026-12-01T05:04:21.457Z"
+  ],
+  [
+   "5e5bd4829ecd8101b97df7f0ad8d7a1b863b128a",
+   "2026-12-01T04:14:17.712Z"
+  ],
+  [
+   "861c24f2aa333d7f9b68da32c668300a07c2e32b",
+   "2026-12-01T03:29:11.007Z"
+  ],
+  [
+   "72c77d7daf08cfbe030272bcb44be74ef34d21b6",
+   "2026-12-01T01:54:50.687Z"
+  ],
+  [
+   "2966f676f27c7dc31bdfbef9ce89b1cd12841289",
+   "2026-12-01T00:45:39.803Z"
+  ],
+  [
+   "9cd9e8c8b093833a0519ecfcc2e0f569dedb5e3a",
+   "2026-11-30T22:50:14.215Z"
+  ],
+  [
+   "c8e657d15e64c5ba4fc2d4570e90b3b5209508de",
+   "2026-11-30T21:37:42.487Z"
+  ],
+  [
+   "0b05a1e4bd8f7ed2962de6d6202030d4774949be",
+   "2026-11-30T21:29:01.629Z"
+  ],
+  [
+   "7849facbb94a7d0a4ffdcac78ad10547fa7a9082",
+   "2026-11-30T20:28:48.751Z"
+  ],
+  [
+   "130c6df2bd007fb94182ace5a48721e8f810624f",
+   "2026-11-30T20:15:45.838Z"
+  ],
+  [
+   "a040a69bc76be14317218124ba785014b32a0e5e",
+   "2026-11-30T19:53:05.463Z"
+  ]
+ ],
+ "mr_events": [],
+ "issues": {
+  "568": {
+   "events": [
+    [
+     "2026-11-30T10:33:16.922Z",
+     "add",
+     "tier::2",
+     "ada"
+    ],
+    [
+     "2026-11-30T10:33:16.922Z",
+     "add",
+     "factory",
+     "ada"
+    ],
+    [
+     "2026-11-30T10:33:49.687Z",
+     "add",
+     "crew: in progress",
+     "crew-bot"
+    ],
+    [
+     "2026-11-30T10:44:18.247Z",
+     "add",
+     "crew: needs human",
+     "crew-bot"
+    ],
+    [
+     "2026-11-30T10:44:18.247Z",
+     "remove",
+     "crew: in progress",
+     "crew-bot"
+    ],
+    [
+     "2026-11-30T13:01:18.295Z",
+     "remove",
+     "crew: needs human",
+     "ada"
+    ],
+    [
+     "2026-11-30T13:05:10.379Z",
+     "add",
+     "crew: in progress",
+     "crew-bot"
+    ],
+    [
+     "2026-12-01T16:36:19.879Z",
+     "add",
+     "crew: needs human",
+     "crew-bot"
+    ],
+    [
+     "2026-12-01T16:45:50.560Z",
+     "remove",
+     "crew: needs human",
+     "ada"
+    ]
+   ],
+   "open": true,
+   "title": "Invented issue #568: merging and triage are decided per repository",
+   "body": "An invented issue for the replay (#265).",
+   "author": "ada",
+   "comments": [
+    [
+     "crew-bot",
+     "An invented comment for the replay (#265).",
+     "2026-11-30T10:33:37.640Z"
+    ],
+    [
+     "crew-bot",
+     "An invented comment for the replay (#265).",
+     "2026-11-30T10:44:16.401Z"
+    ],
+    [
+     "ada",
+     "An invented comment for the replay (#265).",
+     "2026-11-30T13:01:14.342Z"
+    ],
+    [
+     "crew-bot",
+     "An invented comment for the replay (#265).",
+     "2026-11-30T13:04:56.602Z"
+    ],
+    [
+     "ada",
+     "An invented comment for the replay (#265).",
+     "2026-12-01T16:45:48.238Z"
+    ],
+    [
+     "crew-bot",
+     "An invented comment for the replay (#265).",
+     "2026-12-01T16:59:05.813Z"
+    ]
+   ]
+  }
+ },
+ "merged_by": "merger-bot"
+}

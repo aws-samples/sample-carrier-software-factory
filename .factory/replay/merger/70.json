@@ -1,0 +1,201 @@
+{
+ "number": 70,
+ "title": "Invented record !70: a change for the replay",
+ "body": "Closes #39\n\nAn invented description of a real change of this repository, for the replay (#265).",
+ "source": "crew/superman/issue-39",
+ "head": "adec8cd39abecd066bf4b742f2078f8b208afeb6",
+ "labels": [],
+ "author": "other-bot-1",
+ "now": "2026-11-15T19:31:05.096Z",
+ "started": "2026-11-15T18:32:30.905Z",
+ "checks": [
+  [
+   "ai-review-claude-opus-5-5",
+   "success"
+  ],
+  [
+   "ai-review-gpt-5-6-sol",
+   "success"
+  ],
+  [
+   "ee-backend",
+   "success"
+  ],
+  [
+   "ee-install",
+   "success"
+  ],
+  [
+   "ee-ui",
+   "success"
+  ],
+  [
+   "factory-docs",
+   "success"
+  ],
+  [
+   "factory-tier",
+   "success"
+  ],
+  [
+   "review-comment-claude-opus-5-5",
+   "success"
+  ],
+  [
+   "review-comment-gpt-5-6-sol",
+   "success"
+  ],
+  [
+   "test",
+   "success"
+  ]
+ ],
+ "anchors": {},
+ "comments": [
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-claude-opus-5-5 -->\n### AI review, `claude-opus-5.5`: PASS\n\nNo blocking finding. Commit `adec8cd39abecd066bf4b742f2078f8b208afeb6`. The check `ai-review-claude-opus-5-5` is what the merger reads; this comment reports it.",
+   "2026-11-15T18:34:49.795Z"
+  ],
+  [
+   "review-bot",
+   "<!-- factory-review ai-review-gpt-5-6-sol -->\n### AI review, `gpt-5.6-sol`: BLOCK\n\nThe review blocks this change. Commit `adec8cd39abecd066bf4b742f2078f8b208afeb6`. The check `ai-review-gpt-5-6-sol` is what the merger reads; this comment reports it.",
+   "2026-11-15T18:37:37.809Z"
+  ],
+  [
+   "other-bot-1",
+   "An invented reply for the replay (#265).",
+   "2026-11-15T18:39:35.382Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `adec8cd3`: check not green: ai-review-gpt-5-6-sol=failed (T2: #39 is T2).\n\n<!-- factory-merger sha=adec8cd39abecd066bf4b742f2078f8b208afeb6 reason=check not green: ai-review-gpt-5-6-sol=f -->",
+   "2026-11-15T18:50:12.480Z"
+  ],
+  [
+   "ada",
+   "/factory override ai-review adec8cd39abecd066bf4b742f2078f8b208afeb6 owner-decision model=gpt-5.6-sol: it’s ok go on",
+   "2026-11-15T19:26:35.783Z"
+  ],
+  [
+   "other-bot-1",
+   "An invented reply for the replay (#265).",
+   "2026-11-15T19:28:18.448Z"
+  ],
+  [
+   "merger-bot",
+   "Merger: not merged at `adec8cd3`: touches .gitlab-ci.yml, AGENTS.md, apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_steps.py, apps/issue-radar-ee/tests/ee/test_ee_steps.py: needs a person's approval on the merge request.\n\n<!-- factory-merger sha=adec8cd39abecd066bf4b742f2078f8b208afeb6 reason=touches .gitlab-ci.yml, AGENTS.md, apps/ -->",
+   "2026-11-15T19:29:09.530Z"
+  ]
+ ],
+ "approvers": [],
+ "approved_at": null,
+ "paths": [
+  ".gitlab-ci.yml",
+  "AGENTS.md",
+  "apps/issue-radar-ee/src/kirocrew_ee/issue_radar/backend/ee_steps.py",
+  "apps/issue-radar-ee/tests/ee/test_ee_steps.py",
+  "apps/issue-radar-ee/tests/up/test_gitlab_client_boundaries.py",
+  "factory.yml"
+ ],
+ "versions": [
+  [
+   "adec8cd39abecd066bf4b742f2078f8b208afeb6",
+   "2026-11-15T18:32:29.977Z"
+  ]
+ ],
+ "mr_events": [
+  [
+   "2026-11-15T18:32:47.004Z",
+   "add",
+   "crew: in progress",
+   "other-bot-1"
+  ]
+ ],
+ "issues": {
+  "39": {
+   "events": [
+    [
+     "2026-11-15T09:39:04.880Z",
+     "add",
+     "factory",
+     "ada"
+    ],
+    [
+     "2026-11-15T09:40:28.172Z",
+     "add",
+     "tier::3",
+     "triager-bot"
+    ],
+    [
+     "2026-11-15T15:39:50.649Z",
+     "add",
+     "tier::2",
+     "ada"
+    ],
+    [
+     "2026-11-15T15:39:50.649Z",
+     "add",
+     "factory::urgent",
+     "ada"
+    ],
+    [
+     "2026-11-15T15:39:50.649Z",
+     "remove",
+     "tier::3",
+     "ada"
+    ],
+    [
+     "2026-11-15T15:47:18.488Z",
+     "add",
+     "crew: needs human",
+     "other-bot-1"
+    ],
+    [
+     "2026-11-15T15:54:19.412Z",
+     "remove",
+     "crew: needs human",
+     "ada"
+    ],
+    [
+     "2026-11-15T16:52:55.112Z",
+     "add",
+     "crew: in progress",
+     "other-bot-1"
+    ]
+   ],
+   "open": true,
+   "title": "Invented issue #39",
+   "body": "An invented issue for the replay (#265).",
+   "author": "ada",
+   "comments": [
+    [
+     "triager-bot",
+     "**Triage: T3 (Behaviour change).** The issue asks for two new CI jobs that are \"in `checks` of every tier in `factory.yml`\" and \"neither has `allow_failure`\", so a merge request that passes today can be blocked afterwards. `factory.yml` names \"a rule, a gate\" as T3.\n<!-- factory-triage -->\nAn invented reply for the replay (#265).",
+     "2026-11-15T09:40:21.758Z"
+    ],
+    [
+     "other-bot-1",
+     "An invented reply for the replay (#265).",
+     "2026-11-15T15:47:16.820Z"
+    ],
+    [
+     "ada",
+     "An invented reply for the replay (#265).",
+     "2026-11-15T15:54:14.988Z"
+    ],
+    [
+     "other-bot-1",
+     "An invented reply for the replay (#265).",
+     "2026-11-15T16:08:55.296Z"
+    ],
+    [
+     "other-bot-1",
+     "<!-- kirocrew-crew v=1 id=c_cbba8007 phase=done pr=70 updated=2026-11-15T19:35:00Z -->\nAn invented reply for the replay (#265).",
+     "2026-11-15T16:52:56.470Z"
+    ]
+   ]
+  }
+ },
+ "merged_by": "ada"
+}

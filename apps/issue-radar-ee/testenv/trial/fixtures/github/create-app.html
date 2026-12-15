@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Create GitHub App · GitHub</title></head>
+<body>
+<h1>Create GitHub App</h1>
+<p>GitHub App name: <b>{{name}}</b></p>
+<p>Repository permissions: {{permissions}}</p>
+<form action="/settings/apps/new/create" method="post">
+  <input type="hidden" name="manifest_id" value="{{manifest_id}}">
+  <button type="submit">Create GitHub App for {{owner}}</button>
+</form>
+</body></html>

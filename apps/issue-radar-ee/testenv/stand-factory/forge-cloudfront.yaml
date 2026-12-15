@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Public addresses for the test stand's Bitbucket and TeamCity (testenv/stand-forge-cloudfront.sh):
+  two CloudFront distributions in front of the stand instance's nginx, the way the stand's GitLab is published.
+
+# Who can reach what: anyone on the internet reaches the two sign-in pages. What they
+# protect is each product's own login; the script checks, before and after, that an
+# anonymous caller gets no data. The instance takes port 80 only from CloudFront (the
+# stand's security group), and nginx routes by the distribution's host name.
+
+Parameters:
+  OriginDomainName:
+    Type: String
+    Description: Public DNS name of the stand instance (the stand exports it as KiroIde-InstancePublicDns)
+    AllowedPattern: '^[a-z0-9.-]+$'
+
+Resources:
+  BitbucketDistribution:
+    Type: AWS::CloudFront::Distribution
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_68
+            comment: 'No WAF: a throwaway test stand in its own test account. Each product''s own login protects it, and testenv/stand-forge-cloudfront.sh checks that an anonymous caller gets no data. Not for production.'
+          - id: CKV_AWS_86
+            comment: 'No access logs: a throwaway test stand in its own test account, deleted after the test, keeps no logs. Not for production.'
+          - id: CKV_AWS_174
+            comment: 'The distribution uses the default cloudfront.net certificate; CloudFront then uses TLSv1 whatever MinimumProtocolVersion says, and TLS 1.2 needs a custom domain and an ACM certificate, which this test stand does not have. Not for production.'
+      cdk_nag:
+        rules_to_suppress:
+          - id: AwsSolutions-CFR1
+            reason: 'No geo restriction: the stand''s people and CI reach it from anywhere. A throwaway test account. Not for production.'
+          - id: AwsSolutions-CFR2
+            reason: 'No WAF: a throwaway test stand in its own test account. Each product''s own login protects it, and testenv/stand-forge-cloudfront.sh checks that an anonymous caller gets no data. Not for production.'
+          - id: AwsSolutions-CFR3
+            reason: 'No access logs: a throwaway test stand in its own test account, deleted after the test, keeps no logs. Not for production.'
+          - id: AwsSolutions-CFR4
+            reason: 'The distribution uses the default cloudfront.net certificate; CloudFront then uses TLSv1 whatever MinimumProtocolVersion says, and TLS 1.2 needs a custom domain and an ACM certificate, which this test stand does not have. Not for production.'
+          - id: AwsSolutions-CFR5
+            reason: 'Plain HTTP to the origin: the instance has only an amazonaws.com name, so no ACM certificate can match it, and it takes port 80 only from CloudFront (the stand''s security group). A throwaway test account. Not for production.'
+      cfn_nag:
+        rules_to_suppress:
+          - id: W10
+            reason: 'No access logs: a throwaway test stand in its own test account, deleted after the test, keeps no logs. Not for production.'
+          - id: W70
+            reason: 'The distribution uses the default cloudfront.net certificate; CloudFront then uses TLSv1 whatever MinimumProtocolVersion says, and TLS 1.2 needs a custom domain and an ACM certificate, which this test stand does not have. Not for production.'
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Test stand Bitbucket Data Center
+        HttpVersion: http2and3
+        DefaultCacheBehavior:
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+          OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3 # Managed-AllViewer (forwards Host)
+          Compress: true
+          TargetOriginId: stand-instance
+          ViewerProtocolPolicy: redirect-to-https
+        Origins:
+          - Id: stand-instance
+            DomainName: !Ref OriginDomainName
+            CustomOriginConfig:
+              # Plain HTTP to the origin, as for the stand's GitLab: the instance has only an
+              # amazonaws.com name, so no certificate can match it. Sign-ins and tokens cross
+              # this hop unencrypted. Accepted for a test stand; not for production.
+              OriginProtocolPolicy: http-only
+              HTTPPort: 80
+              OriginReadTimeout: 60
+              OriginKeepaliveTimeout: 60
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+
+  TeamCityDistribution:
+    Type: AWS::CloudFront::Distribution
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_68
+            comment: 'No WAF: a throwaway test stand in its own test account. Each product''s own login protects it, and testenv/stand-forge-cloudfront.sh checks that an anonymous caller gets no data. Not for production.'
+          - id: CKV_AWS_86
+            comment: 'No access logs: a throwaway test stand in its own test account, deleted after the test, keeps no logs. Not for production.'
+          - id: CKV_AWS_174
+            comment: 'The distribution uses the default cloudfront.net certificate; CloudFront then uses TLSv1 whatever MinimumProtocolVersion says, and TLS 1.2 needs a custom domain and an ACM certificate, which this test stand does not have. Not for production.'
+      cdk_nag:
+        rules_to_suppress:
+          - id: AwsSolutions-CFR1
+            reason: 'No geo restriction: the stand''s people and CI reach it from anywhere. A throwaway test account. Not for production.'
+          - id: AwsSolutions-CFR2
+            reason: 'No WAF: a throwaway test stand in its own test account. Each product''s own login protects it, and testenv/stand-forge-cloudfront.sh checks that an anonymous caller gets no data. Not for production.'
+          - id: AwsSolutions-CFR3
+            reason: 'No access logs: a throwaway test stand in its own test account, deleted after the test, keeps no logs. Not for production.'
+          - id: AwsSolutions-CFR4
+            reason: 'The distribution uses the default cloudfront.net certificate; CloudFront then uses TLSv1 whatever MinimumProtocolVersion says, and TLS 1.2 needs a custom domain and an ACM certificate, which this test stand does not have. Not for production.'
+          - id: AwsSolutions-CFR5
+            reason: 'Plain HTTP to the origin: the instance has only an amazonaws.com name, so no ACM certificate can match it, and it takes port 80 only from CloudFront (the stand''s security group). A throwaway test account. Not for production.'
+      cfn_nag:
+        rules_to_suppress:
+          - id: W10
+            reason: 'No access logs: a throwaway test stand in its own test account, deleted after the test, keeps no logs. Not for production.'
+          - id: W70
+            reason: 'The distribution uses the default cloudfront.net certificate; CloudFront then uses TLSv1 whatever MinimumProtocolVersion says, and TLS 1.2 needs a custom domain and an ACM certificate, which this test stand does not have. Not for production.'
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Test stand TeamCity
+        HttpVersion: http2and3
+        DefaultCacheBehavior:
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+          OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3 # Managed-AllViewer (forwards Host)
+          Compress: true
+          TargetOriginId: stand-instance
+          ViewerProtocolPolicy: redirect-to-https
+        Origins:
+          - Id: stand-instance
+            DomainName: !Ref OriginDomainName
+            CustomOriginConfig:
+              # Plain HTTP to the origin, as for the stand's GitLab: the instance has only an
+              # amazonaws.com name, so no certificate can match it. Sign-ins and tokens cross
+              # this hop unencrypted. Accepted for a test stand; not for production.
+              OriginProtocolPolicy: http-only
+              HTTPPort: 80
+              OriginReadTimeout: 60
+              OriginKeepaliveTimeout: 60
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+
+Outputs:
+  BitbucketDomain:
+    Value: !GetAtt BitbucketDistribution.DomainName
+  TeamCityDomain:
+    Value: !GetAtt TeamCityDistribution.DomainName

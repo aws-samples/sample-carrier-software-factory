@@ -1,0 +1,32 @@
+{
+  "name": "factory-costs",
+  "version": "0.4.5",
+  "displayName": "Factory Costs",
+  "description": "What each factory task cost: credits, money, agent time and waiting time per issue and stage, from Kiro Crew's own records plus GitLab or GitHub CI.",
+  "author": "kirocrew",
+  "iconPath": "assets/icon.png",
+  "iconPathDark": "assets/icon-dark.png",
+  "tags": ["factory", "cost", "analytics"],
+  "backend": {
+    "hooks": {
+      "routes": "backend.routes:register_routes",
+      "on_startup": "backend.hooks:on_startup",
+      "on_shutdown": "backend.hooks:on_shutdown"
+    }
+  },
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {
+        "route": "/apps/factory-costs",
+        "label": "Factory Costs",
+        "icon": "BarChart3",
+        "iconInactiveUrl": "icons/nav-idle.svg"
+      }
+    ]
+  },
+  "permissions": {
+    "api": ["/api/apps/factory-costs"],
+    "storage": true
+  }
+}

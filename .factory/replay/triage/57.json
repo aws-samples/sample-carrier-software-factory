@@ -1,0 +1,12 @@
+{
+ "number": 57,
+ "title": "An issue list with no issues at all asks to clear a filter",
+ "body": "## What happens\nA repository that has no issues shows \"No matching Issues. Try clearing a filter in the sidebar.\", though no filter is set.\n\n## Expected\n\"No issues yet\", with how to file the first one.\n\nInvented for the replay (#265).",
+ "author": "ada",
+ "created_at": "2026-11-15T14:26:24.917Z",
+ "comments": [],
+ "triaged_at": "2026-11-15T14:32:31.678Z",
+ "triaged": "T3",
+ "tier": "T2",
+ "tier_why": "is T2"
+}

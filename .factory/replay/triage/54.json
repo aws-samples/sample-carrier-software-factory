@@ -1,0 +1,12 @@
+{
+ "number": 54,
+ "title": "The Overview says \"0 issues taken\" on a day crews took issues",
+ "body": "## What happens\nThe Overview's line \"On its own today\" reads \"0 issues taken\" while crews claimed several issues that day, next to \"3 merge requests opened\".\n\n## Expected\nThe number of issues crews claimed today.\n\nInvented for the replay (#265).",
+ "author": "ada",
+ "created_at": "2026-11-15T14:26:21.562Z",
+ "comments": [],
+ "triaged_at": "2026-11-15T14:32:08.828Z",
+ "triaged": "T1",
+ "tier": "T1",
+ "tier_why": "is T1"
+}

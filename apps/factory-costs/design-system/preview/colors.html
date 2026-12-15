@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Factory Costs colors</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <style>
+      body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); }
+      main { max-width: var(--container-max); margin: 0 auto; padding: var(--space-8) var(--space-6); }
+      h1 { margin: 0 0 var(--space-2); font-size: var(--text-2xl); line-height: var(--leading-tight); }
+      h2 { margin: var(--space-8) 0 var(--space-3); font-size: var(--text-lg); }
+      p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
+      .swatch { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+      .color { height: 64px; background: var(--value); }
+      .meta { padding: var(--space-2) var(--space-3); color: var(--muted); font: var(--text-xs) / 1.5 var(--font-mono); }
+      strong { display: block; color: var(--fg); font-family: var(--font-body); }
+      button { margin-top: var(--space-3); padding: var(--space-1) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg); font: inherit; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Factory Costs color roles</h1>
+      <p>Brand anchors: ink #232F3E, accent #ED7100, muted #5F6B7A, paper #E9EDF2, link #00777A. Contrast ratios are in DESIGN.md.</p>
+      <button type="button" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? '' : 'dark'">Toggle dark</button>
+
+      <h2>Surfaces and text</h2>
+      <section class="grid">
+        <article class="swatch" style="--value: var(--bg)"><div class="color"></div><div class="meta"><strong>Page</strong>--bg</div></article>
+        <article class="swatch" style="--value: var(--surface)"><div class="color"></div><div class="meta"><strong>Panel</strong>--surface</div></article>
+        <article class="swatch" style="--value: var(--surface-warm)"><div class="color"></div><div class="meta"><strong>Paper (table head)</strong>--surface-warm</div></article>
+        <article class="swatch" style="--value: var(--fg)"><div class="color"></div><div class="meta"><strong>Ink</strong>--fg</div></article>
+        <article class="swatch" style="--value: var(--muted)"><div class="color"></div><div class="meta"><strong>Muted</strong>--muted</div></article>
+        <article class="swatch" style="--value: var(--border)"><div class="color"></div><div class="meta"><strong>Border</strong>--border</div></article>
+      </section>
+
+      <h2>Signal and status</h2>
+      <section class="grid">
+        <article class="swatch" style="--value: var(--accent)"><div class="color"></div><div class="meta"><strong>Focal accent</strong>--accent</div></article>
+        <article class="swatch" style="--value: var(--accent-text)"><div class="color"></div><div class="meta"><strong>Accent as text</strong>--accent-text</div></article>
+        <article class="swatch" style="--value: var(--success)"><div class="color"></div><div class="meta"><strong>Success / link</strong>--success</div></article>
+        <article class="swatch" style="--value: var(--warn)"><div class="color"></div><div class="meta"><strong>Warning</strong>--warn</div></article>
+        <article class="swatch" style="--value: var(--danger)"><div class="color"></div><div class="meta"><strong>Danger</strong>--danger</div></article>
+      </section>
+
+      <h2>Chart slots (fixed order)</h2>
+      <section class="grid">
+        <article class="swatch" style="--value: var(--chart-1)"><div class="color"></div><div class="meta"><strong>1 teal</strong>--chart-1</div></article>
+        <article class="swatch" style="--value: var(--chart-2)"><div class="color"></div><div class="meta"><strong>2 orange</strong>--chart-2</div></article>
+        <article class="swatch" style="--value: var(--chart-3)"><div class="color"></div><div class="meta"><strong>3 indigo</strong>--chart-3</div></article>
+        <article class="swatch" style="--value: var(--chart-4)"><div class="color"></div><div class="meta"><strong>4 olive</strong>--chart-4</div></article>
+        <article class="swatch" style="--value: var(--chart-5)"><div class="color"></div><div class="meta"><strong>5 magenta</strong>--chart-5</div></article>
+        <article class="swatch" style="--value: var(--chart-6)"><div class="color"></div><div class="meta"><strong>6 violet</strong>--chart-6</div></article>
+        <article class="swatch" style="--value: var(--chart-other)"><div class="color"></div><div class="meta"><strong>Other</strong>--chart-other</div></article>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,449 @@
+#!/bin/bash
+# ee-config: plan, apply and export the Issue Radar EE config of a gateway (#43).
+#
+#   ee-config plan   <file> [--check] [--crew-ids <ids file>]
+#                                                  what apply would change; nothing is written
+#   ee-config apply  <file> [--no-verify]          create and update what the file describes
+#     [--crew-ids <ids file>]                      a move (#311): each crew it makes gets the id the
+#                                                  file names, {"version": 1, "crews": {"<binding>":
+#                                                  {"<crew name>": "c_<8 hex>"}}}; an id another crew
+#                                                  holds is refused (crew_id_taken), nothing applied
+#   ee-config export                               the current config, no secret values (stdout)
+#   ee-config export --with-secrets -o <new file>  ONE 0600 bundle: config + the secret values
+#                                                  of its `file` credentials (never to stdout);
+#                                                  a person's (operator) token is left out
+#     [--include-human-credentials]                put the person's token in too (see the warning)
+#     [--second-gateway]                           for an added gateway: no merger, no triager account,
+#                                                  both switched off on every repository (#568)
+#   ee-config gateway                              how many repositories this gateway merges
+#                                                  (`merges: <n> repositories`; `merger accounts: <n>` when it merges none but holds one), whether the factory runs,
+#                                                  and the repositories whose merger or triager needs an
+#                                                  account of its own; with --home and no token: read from
+#                                                  its files (with a running gateway also `finishing: <n>`,
+#                                                  the crew turns and steps that still run). The triager and
+#                                                  the merger are switched per repository (#568)
+#   ee-config gateway --running                    the same, and `running: <who>`: each crew whose turn runs,
+#                                                  with its issue, and each step that runs (#575)
+#   ee-config gateway stop|hard-stop|resume        stop the factory on this gateway (running crew
+#                                                  turns finish), stop it and end them now, or
+#                                                  start it again (#166)
+#   ee-config gateway drain                        take no new issue here; the crews finish the ones
+#                                                  they hold, then the gateway stops itself (#393);
+#                                                  resume ends a drain
+#   ee-config repo <binding> merging|triage on|off  turn one repository's "Merges here" or "Triages
+#                                                  here" on or off (#568: PUT /bindings/<id>/merger or
+#                                                  /triager, with the page's own checks; #708: merging
+#                                                  where the factory waits for a yes exits 1)
+#   ee-config remove <binding> [--gateway-only]    remove a repository from this gateway, only while it is
+#                                                  stopped: release its crews' claims, retire them, delete
+#                                                  its steps and binding, disconnect it, remove the accounts
+#                                                  only it uses (a token the app made is revoked on the forge);
+#                                                  --gateway-only: forget them here, no forge call (#202)
+#   ee-config release                              read the release channel once (#260): one JSON line
+#                                                  with the installed version, the newest one, its sha256,
+#                                                  whether the core fits, the address, or the reason the
+#                                                  channel could not be read (`error`); exit 1 then
+#   ee-config setup-check                          the gateway's setup check (GET /setup/check, #285): one
+#                                                  JSON line with its problems and warnings by their codes;
+#                                                  exit 0 when it found no problem, 1 otherwise
+#
+# Options for every command: --port <gateway port, default $KIROCREW_PORT or 5476>, --home <KIROCREW_HOME>.
+# --home a factory home (made by `install.sh factory`) and no --port: its port in
+# ~/.issue-radar-ee/factories; a sandbox home: its sandbox.port. Before $KIROCREW_PORT, which a chat
+# inherits from its own gateway. So a command for an agent names no port (#274).
+#
+# The gateway reads <file> itself (send a path, not the content), so a relative
+# `path: secrets.yaml` is taken from that file's folder, and a bundle's values
+# never cross HTTP. Applying a bundle on another gateway writes its values into
+# that gateway's own EE home: <IR_EE_HOME>/secrets/secrets.yaml (0600).
+#
+# Exit: 0 no error, 1 an error, 2 `plan --check` found something to create or update,
+# 3 `apply` applied everything and only the verification after it failed (#17).
+# Needs bash, curl, awk and Kiro Crew's `kirocrew` for the dashboard token: the one of the
+# home's own core (<home>-core/bin, a factory gateway), else $KIROCREW_CORE/bin, else PATH.
+set -euo pipefail
+
+usage() { awk 'NR > 1 && !/^#/ { exit } NR > 1' "$0"; exit "${1:-2}"; }
+[ $# -ge 1 ] || usage
+CMD=$1; shift
+PORT=${KIROCREW_PORT:-5476} HOME_ARG="" FILE="" OUT="" IDS="" CHECK=0 VERIFY=true SECRETS=0 HUMAN=false SECOND=false GWONLY=false RUNNING=false ARGS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --port) PORT=$2; PORT_SET=1; shift 2 ;;
+    --home) HOME_ARG=$2; shift 2 ;;
+    --check) CHECK=1; shift ;;
+    --no-verify) VERIFY=false; shift ;;
+    --with-secrets) SECRETS=1; shift ;;
+    --include-human-credentials) HUMAN=true; shift ;;
+    --second-gateway) SECOND=true; shift ;;
+    --gateway-only) GWONLY=true; shift ;;
+    --running) RUNNING=true; shift ;;
+    -o|--output) OUT=$2; shift 2 ;;
+    --crew-ids) IDS=$2; shift 2 ;;
+    -h|--help) usage 0 ;;
+    -*) echo "ee-config: unknown option $1" >&2; usage ;;
+    *) if [ "$CMD" = gateway ] || [ "$CMD" = repo ]; then ARGS+=("$1"); else [ -z "$FILE" ] || usage; FILE=$1; fi; shift ;;
+  esac
+done
+if [ -z "${PORT_SET:-}" ] && [ -n "$HOME_ARG" ] && [ -f "$HOME_ARG/.ir-ee-factory" ] \
+    && [ -f "$HOME/.issue-radar-ee/factories" ]; then
+  FY_D=$(cd -P "$HOME_ARG" 2>/dev/null && pwd) || FY_D=""
+  FY_P=$(awk -v h="$FY_D" '$1 == h {print $2; exit}' "$HOME/.issue-radar-ee/factories")
+  [ -z "$FY_P" ] || PORT=$FY_P
+elif [ -z "${PORT_SET:-}" ] && [ -n "$HOME_ARG" ] && [ -f "$HOME_ARG/.ir-ee-sandbox" ] \
+    && [ -f "$HOME_ARG/sandbox.port" ]; then
+  SB_P=$(sed -n '1{/^[0-9][0-9]*$/p;}' "$HOME_ARG/sandbox.port")
+  [ -z "$SB_P" ] || PORT=$SB_P
+fi
+case "$PORT" in ''|*[!0-9]*) echo "ee-config: --port must be a number" >&2; exit 2 ;; esac
+
+abspath() {  # absolute path of $1 (the file itself need not exist)
+  local d; d=$(cd "$(dirname "$1")" 2>/dev/null && pwd -P) || { echo "ee-config: no folder for $1" >&2; exit 2; }
+  printf '%s/%s' "$d" "$(basename "$1")"
+}
+json_str() {  # $1 as a JSON string
+  local s=${1//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\t'/\\t}; s=${s//$'\n'/\\n}
+  printf '"%s"' "$s"
+}
+
+# `merges: <n> repositories` from a role store (#568): a repository is merged here when its
+# merger row names an account of its own (on the binding or its code host, a credential that
+# is not `not-carried`) and its `merger_off` is not set, as the app's ee_gateway.role_here.
+# Anything that cannot be read: `merges: unknown`.
+merges_from_roles() {
+  local n py=""
+  # The home's own core first (a factory home has one), else a python3 on PATH.
+  for py in "$HOME_ARG-core/bin/python3" "$(command -v python3 2>/dev/null)"; do [ -x "$py" ] && break; py=""; done
+  [ -n "$py" ] || { echo "merges: unknown"; return 0; }
+  n=$("$py" -I - "$1" "${2:-}" <<'PY' 2>/dev/null
+import json, sys
+try:
+    # An earlier release's "merger": false the start-up migration has not moved yet holds it here.
+    try:
+        sw = json.load(open(sys.argv[2], encoding="utf-8")) if sys.argv[2] else {}
+    except (OSError, ValueError):
+        sw = {}
+    if isinstance(sw, dict) and sw.get("merger") is False:
+        print(0, 0)
+        raise SystemExit(0)
+    doc = json.load(open(sys.argv[1], encoding="utf-8"))
+    creds, forges = doc.get("credentials") or {}, doc.get("forges") or {}
+    n = held = 0
+    for b in (doc.get("bindings") or {}).values():
+        ref = (b.get("roles") or {}).get("merger") or ((forges.get(b.get("forge")) or {}).get("roles") or {}).get("merger")
+        spec = creds.get(ref) if isinstance(ref, str) else None
+        own = isinstance(spec, dict) and spec.get("kind") != "not-carried"
+        held += own
+        n += own and b.get("merger_off") in (None, False)
+    print(n, held)
+except FileNotFoundError:
+    print(0, 0)
+PY
+  ) || n=""
+  local m=${n%% *} h=${n#* }
+  case "$m" in ''|*[!0-9]*) echo "merges: unknown" ;; *) echo "merges: $m repositories" ;; esac
+  # Review of !611: a gateway that merges none but holds a merger account of its own (its
+  # "Merges here" off) is still the first gateway; the line is printed only then.
+  [ "$m" = 0 ] && case "$h" in ''|0|*[!0-9]*) false ;; *) true ;; esac && echo "merger accounts: $h"
+  return 0
+}
+
+# The rows the start-up migration named as needing an account of their own (#568), from its
+# record (role-switches-migrated.json), as `ee-config gateway` prints them from the gateway.
+needs_from_file() {
+  local py=""
+  for py in "$HOME_ARG-core/bin/python3" "$(command -v python3 2>/dev/null)"; do [ -x "$py" ] && break; py=""; done
+  [ -n "$py" ] && [ -f "$1" ] || return 0
+  "$py" -I - "$1" <<'PY' 2>/dev/null || true
+import json, sys
+doc = json.load(open(sys.argv[1], encoding="utf-8"))
+for n in (doc.get("needs_account") or []) if isinstance(doc, dict) else []:
+    if isinstance(n, dict):
+        print("needs an account of its own: %s of %s" % (n.get("role"), n.get("binding")))
+PY
+}
+
+# `gateway` with nothing to change and a --home, when no dashboard token comes
+# back (#62: an agent of another gateway may not mint one): read that gateway's
+# files itself. With a token the gateway on --port answers, as before. The switch
+# file has the same rules as the app's ee_gateway._read: a file that is not a valid
+# version 1 switch file counts as stopped. Its `triager` and `merger` keys, from a
+# version before #568, are read as valid and ignored.
+switches_from_file() {
+  local sw flat kv k stops drains
+  [ -d "$HOME_ARG/apps/issue-radar-ee" ] || {
+    echo "ee-config: no dashboard token from 'kirocrew token --port $PORT', and $HOME_ARG has no Issue Radar EE (apps/issue-radar-ee)" >&2; exit 1; }
+  sw="$HOME_ARG/apps/issue-radar-ee/data/gateway-switches.json"
+  echo "ee-config: no dashboard token; read from the files in --home" >&2
+  merges_from_roles "$HOME_ARG/apps/issue-radar-ee/data/roles.json" "$sw"
+  needs_from_file "$HOME_ARG/apps/issue-radar-ee/data/role-switches-migrated.json"
+  if [ ! -e "$sw" ]; then
+    echo "running"; echo "file: $sw"; echo "file not written yet"
+    exit 0
+  fi
+  flat=$(tr -d ' \t\r\n' <"$sw" 2>/dev/null) || flat=""
+  kv='"(version":1|triager":(true|false)|merger":(true|false)|(stopped|draining)":true|(stopped|draining)_by":"[^"]{1,255}"|(stopped|draining)_at":"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")'
+  # The Stop keys (#166) and the Drain keys (#393): all three or none, never both, as the app reads them.
+  stops=$( (grep -oE '"stopped(_by|_at)?":' <<<"$flat" || true) | sort -u | wc -l | tr -d ' ')
+  drains=$( (grep -oE '"draining(_by|_at)?":' <<<"$flat" || true) | sort -u | wc -l | tr -d ' ')
+  # A key twice: json.loads, which the app reads it with, takes the last one.
+  if ! grep -qE "^\\{$kv(,$kv)*\\}\$" <<<"$flat" ||
+    [ "$(grep -oE '"version":[0-9]+' <<<"$flat" | tail -1)" != '"version":1' ] ||
+    { [ "$stops" != 0 ] && [ "$stops" != 3 ]; } || { [ "$drains" != 0 ] && [ "$drains" != 3 ]; } ||
+    { [ "$stops" = 3 ] && [ "$drains" = 3 ]; }; then
+    echo "stopped"
+    echo "problem: $sw is not a valid switch file; fix it, or delete it to run the factory here"; echo "file: $sw"
+    exit 0
+  fi
+  stopped_line <"$sw"
+  echo "file: $sw"
+  exit 0
+}
+
+# The third line of `ee-config gateway` (#166), from a gateway record or a switch
+# file on stdin: "stopped by <who> at <time>", "draining since <time> by <who>" (#393, with
+# ", <n> issue(s) held" from a gateway record) or "running".
+stopped_line() {
+  local doc by at held
+  doc=$(cat)
+  if grep -qE '"draining": *true' <<<"$doc" && ! grep -qE '"stopped": *true' <<<"$doc"; then
+    by=$( (grep -oE '"draining_by": *"[^"]*"' <<<"$doc" || true) | tail -1 | sed -E 's/^"draining_by": *"//; s/"$//')
+    at=$( (grep -oE '"draining_at": *"[^"]*"' <<<"$doc" || true) | tail -1 | sed -E 's/^"draining_at": *"//; s/"$//')
+    held=$( (tr -d '\n' <<<"$doc" | grep -oE '"held": *[0-9]+' || true) | tail -1 | sed -E 's/^"held": *//')
+    echo "draining since $at by $by${held:+, $held issue(s) held}"
+  elif grep -qE '"stopped": *true' <<<"$doc"; then
+    # A file that cannot be read reads as stopped with no who and when (null): not an error here.
+    by=$( (grep -oE '"stopped_by": *"[^"]*"' <<<"$doc" || true) | tail -1 | sed -E 's/^"stopped_by": *"//; s/"$//')
+    at=$( (grep -oE '"stopped_at": *"[^"]*"' <<<"$doc" || true) | tail -1 | sed -E 's/^"stopped_at": *"//; s/"$//')
+    if [ -n "$by" ]; then echo "stopped by $by at $at"; else echo "stopped"; fi
+  else
+    echo "running"
+  fi
+}
+
+B="http://127.0.0.1:$PORT"
+# Say which gateway this run talks to (#46): a port left in the shell from another
+# gateway is otherwise invisible. To stderr, so `export > file` stays clean. The
+# gateway's data folder is what it reports itself (`file` of a gateway record).
+echo "ee-config: gateway on port $PORT" >&2
+TMP=$(mktemp -d); chmod 700 "$TMP"; trap 'rm -rf "$TMP"' EXIT
+# The Kiro Crew that mints the dashboard token (#243): the gateway's own first, so a
+# server with only a factory gateway (no `kirocrew` on PATH) works: the home's launcher
+# <home>/bin/kirocrew (#384) of --home (or KIROCREW_HOME), then <home>-core/bin/kirocrew, when
+# there, then $KIROCREW_CORE/bin/kirocrew, then `kirocrew` on PATH. Another kirocrew on PATH is
+# not used when the home has its own.
+GW_HOME=${HOME_ARG:-${KIROCREW_HOME:-}}
+KC=""
+if [ -n "$GW_HOME" ] && [ -x "$GW_HOME/bin/kirocrew" ]; then KC=$GW_HOME/bin/kirocrew
+elif [ -n "$GW_HOME" ] && [ -x "$GW_HOME-core/bin/kirocrew" ]; then KC=$GW_HOME-core/bin/kirocrew
+elif [ -n "${KIROCREW_CORE:-}" ] && [ -x "$KIROCREW_CORE/bin/kirocrew" ]; then KC=$KIROCREW_CORE/bin/kirocrew
+elif command -v kirocrew >/dev/null 2>&1; then KC=$(command -v kirocrew)
+fi
+# The dashboard token goes into a curl config file (0600), never into argv.
+URL=""
+if [ -n "$KC" ]; then
+  URL=$( (if [ -n "$GW_HOME" ]; then KIROCREW_HOME=$GW_HOME "$KC" token --port "$PORT"; else "$KC" token --port "$PORT"; fi) 2>/dev/null \
+    | grep -oE 'https?://[^ ]+token=[^ &]+' | tail -1) || true
+fi
+# #568: the gateway-wide triager and merger switches are gone; refused before anything is asked.
+if [ "$CMD" = gateway ] && [ ${#ARGS[@]} -gt 0 ]; then
+  case "${ARGS[0]}" in triager|merger)
+    echo "ee-config: the triager and the merger are switched per repository, in its Merging and triage block on the Setup page" >&2
+    exit 2 ;;
+  esac
+fi
+if [ -z "$URL" ] && [ "$CMD" = gateway ] && [ ${#ARGS[@]} = 0 ] && [ -n "$HOME_ARG" ]; then switches_from_file; fi
+if [ -z "$KC" ]; then
+  echo "ee-config: no Kiro Crew to mint the dashboard token: looked for ${GW_HOME:-<--home>}/bin/kirocrew," \
+       "${GW_HOME:-<--home>}-core/bin/kirocrew," \
+       "${KIROCREW_CORE:-\$KIROCREW_CORE (not set)}/bin/kirocrew and kirocrew on PATH" >&2
+  exit 1
+fi
+[ -n "$URL" ] || { echo "ee-config: no dashboard token from '$KC token --port $PORT' (is the gateway running?)" >&2; exit 1; }
+(umask 077; printf 'url = "%s/?token=%s"\n' "$B" "${URL##*token=}" > "$TMP/signin")
+curl -s -m 15 -L -c "$TMP/jar" -b "$TMP/jar" -o /dev/null -K "$TMP/signin"
+rm -f "$TMP/signin"
+
+call() {  # METHOD PATH [JSON] -> body in $TMP/out, HTTP status on stdout
+  curl -s -m 600 -b "$TMP/jar" -X "$1" -H "Origin: $B" -H "Accept: ${ACCEPT:-application/json}" \
+    ${3:+-H "Content-Type: application/json" --data-binary "$3"} \
+    -o "$TMP/out" -w '%{http_code}' "$B/api/apps/issue-radar-ee$2" || echo 000
+}
+
+case "$CMD" in
+  plan|apply)
+    [ -n "$FILE" ] && [ -z "$OUT" ] && [ "$SECRETS" = 0 ] && [ "$HUMAN" = false ] && [ "$SECOND" = false ] \
+      && [ "$GWONLY" = false ] || usage
+    [ -f "$FILE" ] || { echo "ee-config: no file $FILE" >&2; exit 2; }
+    BODY="{\"path\": $(json_str "$(abspath "$FILE")")"
+    if [ -n "$IDS" ]; then
+      [ -f "$IDS" ] || { echo "ee-config: no file $IDS" >&2; exit 2; }
+      BODY="$BODY, \"crew_ids_path\": $(json_str "$(abspath "$IDS")")"
+    fi
+    [ "$CMD" = plan ] || BODY="$BODY, \"verify\": $VERIFY"
+    STATUS=$(ACCEPT=text/plain call POST "/config/$CMD" "$BODY}")
+    cat "$TMP/out"
+    [ "$STATUS" = 200 ] || { echo; echo "ee-config: HTTP $STATUS" >&2; exit 1; }
+    COUNTS=$(tail -1 "$TMP/out")
+    num() { printf '%s\n' "$COUNTS" | awk -v k="$1" '{for(i=1;i<=NF;i++){split($i,a,"=");if(a[1]==k)print a[2]}}'; }
+    if [ "$(num error)" != 0 ]; then
+      # Applied, and every error is the verify step's: a script can tell it from "nothing applied".
+      if [ "$CMD" = apply ] && [ "$(num applied)" = true ] && [ "$(num unverified)" = "$(num error)" ]; then exit 3; fi
+      exit 1
+    fi
+    if [ "$CMD" = plan ] && [ "$CHECK" = 1 ] && [ $(( $(num create) + $(num update) )) -gt 0 ]; then exit 2; fi
+    ;;
+  export)
+    [ -z "$FILE" ] && [ "$CHECK" = 0 ] && [ "$VERIFY" = true ] && [ "$GWONLY" = false ] && [ -z "$IDS" ] || usage
+    if [ "$SECRETS" = 1 ]; then
+      [ -n "$OUT" ] || { echo "ee-config: --with-secrets needs -o <new file>; the values never go to stdout" >&2; exit 2; }
+      STATUS=$(call POST /config/export-bundle "{\"path\": $(json_str "$(abspath "$OUT")"), \"include_human_credentials\": $HUMAN, \"second_gateway\": $SECOND}")
+      cat "$TMP/out"; echo
+      [ "$STATUS" = 200 ] || { echo "ee-config: HTTP $STATUS" >&2; exit 1; }
+      echo "ee-config: wrote a bundle WITH SECRET VALUES (mode 0600). Move it only over an encrypted channel and delete it after applying." >&2
+      if [ "$SECOND" = true ]; then
+        echo "ee-config: a second-gateway bundle: the merger's and the triager's accounts are not in it, and every repository in it has merging and triage switched off; turn them on there in each repository's Merging and triage block once its rows have accounts." >&2
+      fi
+      if [ "$HUMAN" = true ] && ! grep -q '"human_included": \[\]' "$TMP/out"; then
+        echo "ee-config: WARNING: the bundle holds a person's (operator) token. Crews on the target gateway run as the same OS user and could approve as that person; their approval would then count as human." >&2
+      elif ! grep -q '"human_left_out": \[\]' "$TMP/out"; then
+        echo "ee-config: a person's (operator) token is not in the bundle; on the target, dashboard actions are refused until the person sets it up there, and approvals made on the forge still count." >&2
+      fi
+    else
+      [ -z "$OUT" ] && [ "$HUMAN" = false ] && [ "$SECOND" = false ] || usage
+      STATUS=$(call GET "/config/export?format=yaml")
+      # Only a good answer goes to stdout (it is usually redirected into a file).
+      [ "$STATUS" = 200 ] || { cat "$TMP/out" >&2; echo >&2; echo "ee-config: HTTP $STATUS" >&2; exit 1; }
+      cat "$TMP/out"
+    fi
+    ;;
+  gateway)
+    [ -z "$OUT" ] && [ "$SECRETS" = 0 ] && [ "$CHECK" = 0 ] && [ "$VERIFY" = true ] && [ "$HUMAN" = false ] \
+      && [ "$SECOND" = false ] && [ "$GWONLY" = false ] || usage
+    BODY=""
+    if [ ${#ARGS[@]} = 1 ]; then
+      case "${ARGS[0]}" in
+        stop) BODY='"stopped": true, "via": "ee-config"' ;;
+        hard-stop) BODY='"stopped": true, "hard": true, "via": "ee-config"' ;;
+        resume) BODY='"stopped": false, "via": "ee-config"' ;;
+        drain) BODY='"draining": true, "via": "ee-config"' ;;
+        *) usage ;;
+      esac
+    elif [ ${#ARGS[@]} -gt 1 ]; then
+      usage
+    fi
+    # #575: --running asks a running gateway to name what runs (GET /gateway?running=1), for the
+    # `running:` line below; a plain read names only how many (`finishing:`).
+    [ "$RUNNING" = false ] || [ -z "$BODY" ] || usage
+    if [ -n "$BODY" ]; then STATUS=$(call PUT /gateway "{$BODY}")
+    elif [ "$RUNNING" = true ]; then STATUS=$(call GET "/gateway?running=1")
+    else STATUS=$(call GET /gateway); fi
+    [ "$STATUS" = 200 ] || { cat "$TMP/out" >&2; echo >&2; echo "ee-config: HTTP $STATUS" >&2; exit 1; }
+    # #568: how many repositories this gateway merges (`merges`, null when its role store
+    # cannot be read), and the rows the migration named as needing an account of their own.
+    MERGES=$(tr -d '\n' <"$TMP/out" | grep -oE '"merges": *([0-9]+|null)' | head -1 | sed -E 's/^"merges": *//' || true)
+    case "$MERGES" in ''|null) echo "merges: unknown" ;; *) echo "merges: $MERGES repositories" ;; esac
+    HELD=$(tr -d '\n' <"$TMP/out" | grep -oE '"merger_accounts": *([0-9]+|null)' | head -1 | sed -E 's/^"merger_accounts": *//' || true)
+    [ "$MERGES" = 0 ] && case "$HELD" in ''|null|0|*[!0-9]*) false ;; *) true ;; esac && echo "merger accounts: $HELD"
+    python3 -c '
+import json, sys
+doc = json.load(sys.stdin)
+for n in ((doc.get("migrated") or {}).get("needs_account") or []):
+    print("needs an account of its own: %s of %s" % (n.get("role"), n.get("binding")))
+' <"$TMP/out" 2>/dev/null || true
+    stopped_line <"$TMP/out"
+    # How many crew turns and steps still run (#340: what an upgrade or a move right now would cut).
+    tr -d '\n' <"$TMP/out" | grep -oE '"finishing": *[0-9]+' | sed -E 's/^"finishing": */finishing: /' || true
+    # #575: which of them, by crew and issue or by step, so `carrier pause --force` names what it cuts.
+    python3 -c '
+import json, sys
+try:
+    r = (json.load(sys.stdin) or {}).get("running")
+except ValueError:
+    sys.exit(0)
+if not isinstance(r, dict):
+    sys.exit(0)
+clean = lambda s: "".join(ch for ch in str(s) if ch.isprintable())[:80]
+out = []
+for c in r.get("crews") or []:
+    if isinstance(c, dict):
+        n, name = c.get("number"), clean(c.get("name") or c.get("crew_id") or "a crew")
+        out.append("%s (#%d)" % (name, n) if isinstance(n, int) and not isinstance(n, bool) else name)
+for s in r.get("steps") or []:
+    if isinstance(s, dict) and s.get("step"):
+        out.append("the %s step" % clean(s["step"]))
+if out:
+    print("running: " + ", ".join(out))
+' <"$TMP/out" 2>/dev/null || true
+    # The installed-copy layouts this build reads (#72), as the upgrade's pre-check reads them.
+    if grep -q '"layouts"' "$TMP/out"; then
+      echo "layouts: [$(tr -d '\n' <"$TMP/out" | grep -o '"layouts": *\[[^]]*\]' | sed 's/^"layouts": *\[//; s/\]$//; s/"//g; s/, */, /g')]"
+    fi
+    grep -o '"problem": *"[^"]*"' "$TMP/out" | sed 's/^"problem": *"/problem: /; s/"$//' || true
+    # Which gateway answered (#46): its switch file, and whether it exists yet.
+    grep -o '"file": *"[^"]*"' "$TMP/out" | sed 's/^"file": *"/file: /; s/"$//' || true
+    if grep -q '"written": *false' "$TMP/out" && grep -q '"problem": *null' "$TMP/out"; then
+      echo "file not written yet"
+    fi
+    if grep -q '"hard_done": *false' "$TMP/out"; then
+      echo "ee-config: this core cannot end a running turn: only Stop was done, running turns and steps finish on their own" >&2
+      exit 1
+    fi
+    ;;
+  repo)
+    [ -z "$FILE" ] && [ -z "$OUT" ] && [ "$SECRETS" = 0 ] && [ "$CHECK" = 0 ] && [ "$VERIFY" = true ] \
+      && [ "$HUMAN" = false ] && [ "$SECOND" = false ] && [ "$GWONLY" = false ] && [ ${#ARGS[@]} = 3 ] || usage
+    case "${ARGS[0]}" in ''|*[!a-z0-9-]*|-*) echo "ee-config: a binding id is lower-case letters, digits and -" >&2; exit 2 ;; esac
+    case "${ARGS[1]}" in merging) ROUTE=merger ;; triage) ROUTE=triager ;; *) usage ;; esac
+    case "${ARGS[2]}" in on) ON=true ;; off) ON=false ;; *) usage ;; esac
+    STATUS=$(call PUT "/bindings/${ARGS[0]}/$ROUTE" "{\"enabled\": $ON}")
+    [ "$STATUS" = 200 ] || { cat "$TMP/out" >&2; echo >&2; echo "ee-config: HTTP $STATUS" >&2; exit 1; }
+    # #708: where the factory is in the repository and its merger is not the step, "on" switches
+    # nothing: the factory's merger takes over only after a person's yes to its plan.
+    if grep -q '"needs_yes"' "$TMP/out"; then
+      echo "ee-config: merging stays off for ${ARGS[0]}: the factory is in this repository, so its own merger merges there. Say yes to its plan where Merges here is on the repository's settings page (Merging and triage), or apply a config whose binding has the factory's merger step." >&2
+      exit 1
+    fi
+    if [ "$ON" = true ] && grep -q '"enabled": *false' "$TMP/out"; then
+      cat "$TMP/out" >&2; echo >&2; echo "ee-config: ${ARGS[1]} is still off for ${ARGS[0]}" >&2; exit 1
+    fi
+    echo "${ARGS[1]} ${ARGS[2]}: ${ARGS[0]}"
+    # #708: "Triages here" on makes the Triage crew where the factory and its triage prompt are.
+    if grep -q '"made": *"Triage"' "$TMP/out"; then echo "made the crew Triage: ${ARGS[0]}"; fi
+    ;;
+  remove)
+    [ -n "$FILE" ] && [ -z "$OUT" ] && [ "$SECRETS" = 0 ] && [ "$CHECK" = 0 ] && [ "$VERIFY" = true ] \
+      && [ "$HUMAN" = false ] && [ "$SECOND" = false ] || usage
+    case "$FILE" in ''|*[!a-z0-9-]*|-*) echo "ee-config: a binding id is lower-case letters, digits and -" >&2; exit 2 ;; esac
+    STATUS=$(call POST "/bindings/$FILE/remove" "{\"confirm\": $(json_str "$FILE"), \"gateway_only\": $GWONLY}")
+    cat "$TMP/out"; echo
+    [ "$STATUS" = 200 ] || { echo "ee-config: HTTP $STATUS" >&2; exit 1; }
+    if ! grep -q '"not_revoked": \[\]' "$TMP/out"; then
+      echo "ee-config: not_revoked lists the accounts this removal did not delete on the code host; delete them there." >&2
+    fi
+    # #595: --gateway-only leaves the repository with its other gateways, which use these accounts.
+    if grep -q '"kept_on_code_host": \[{' "$TMP/out"; then
+      echo "ee-config: kept_on_code_host lists the accounts this gateway forgot; the code host keeps them for the repository's other gateways, and none of them is to delete while the repository stays." >&2
+    fi
+    ;;
+  release)
+    [ -z "$FILE" ] && [ -z "$OUT" ] && [ "$SECRETS" = 0 ] && [ "$CHECK" = 0 ] && [ "$VERIFY" = true ] \
+      && [ "$HUMAN" = false ] && [ "$SECOND" = false ] && [ "$GWONLY" = false ] || usage
+    STATUS=$(call GET /release)
+    [ "$STATUS" = 200 ] || { cat "$TMP/out" >&2; echo >&2; echo "ee-config: HTTP $STATUS" >&2; exit 1; }
+    # One line: the gateway's JSON has no newline in it.
+    tr -d '\n' <"$TMP/out"; echo
+    if grep -q '"error": *null' "$TMP/out"; then exit 0; fi
+    exit 1
+    ;;
+  setup-check)
+    [ -z "$FILE" ] && [ -z "$OUT" ] && [ "$SECRETS" = 0 ] && [ "$CHECK" = 0 ] && [ "$VERIFY" = true ] \
+      && [ "$HUMAN" = false ] && [ "$SECOND" = false ] && [ "$GWONLY" = false ] || usage
+    STATUS=$(call GET /setup/check)
+    [ "$STATUS" = 200 ] || { cat "$TMP/out" >&2; echo >&2; echo "ee-config: HTTP $STATUS" >&2; exit 1; }
+    tr -d '\n' <"$TMP/out"; echo
+    if grep -q '"ok": *true' "$TMP/out"; then exit 0; fi
+    exit 1
+    ;;
+  *) usage ;;
+esac

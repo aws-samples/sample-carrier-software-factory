@@ -1,0 +1,12 @@
+{
+ "number": 33,
+ "title": "Run the factory on this repository from a pinned release, not from its own working sources",
+ "body": "Here the merger step runs the factory's working sources at the head of the default branch; every other repository runs an installed, pinned bundle. So a change to the merger is merged by the merger being changed, and a broken merger merged once stops the factory that would merge its fix.\n\n**Expected:** this repository installs the factory with its own installer, like any other: a released bundle, pinned, at the usual paths, upgraded on purpose. The sources and the installed copy then need different places, which is a design question.\n\nInvented for the replay (#265).",
+ "author": "ada",
+ "created_at": "2026-11-14T22:25:02.669Z",
+ "comments": [],
+ "triaged_at": "2026-11-14T22:34:18.084Z",
+ "triaged": "T3",
+ "tier": "T4",
+ "tier_why": "has no tier label"
+}

@@ -1,0 +1,368 @@
+# The repository's own checks (#134). A push to the default branch runs them all, from this
+# file. On a merge request factory-plan (.gitlab/test-select/plan.py) decides before any of
+# them starts which are needed, from the zones (EE_ZONE, EE_NOT_ZONE: a job runs when a changed
+# path matches EE_ZONE, or when a changed path does not match EE_NOT_ZONE) and the selections
+# (SELECT_JOB), and the `checks` child pipeline has only those: a check that is not needed is
+# not created, so no job ends green or yellow without doing its work. Plain YAML, no
+# `!reference`: plan.py reads this file and copies the needed jobs into the child pipeline.
+
+# The package's own tests: every forge call runs against recorded answers, so no network,
+# token or Kiro Crew is needed.
+test:
+  image: python:3.12   # has git, which the review and merger tests run
+  variables:
+    SELECT_JOB: test
+  # #469: an app that changed since the last release has its number raised, and CHANGELOG.md
+  # gets one section from the note's merge request only. Standard library and git; it fetches
+  # the release tag and the base it needs.
+  before_script:
+    - python3 tools/app_versions.py check
+  script:
+    # PyYAML and pytest at exact versions with hashes first (#622); requirements-dev.txt then
+    # adds only aiohttp and its dependencies.
+    - python3 -I -m pip install -q --require-hashes -r factory/requirements-ci.txt
+    - python3 -I -m pip install -q -r requirements-dev.txt
+    # #98: on a merge request, only the tests the change reaches (.gitlab/test-select/selection.py,
+    # from the target branch's test-map); the label tests::full, and the default branch, run all.
+    # factory-plan ran the selection (#134): PLAN_SELECTED is `all` or the file of the selected
+    # node ids in its artifacts. With none selected the plan does not create the job.
+    - |
+      # `all`, or the ids file factory-plan wrote, relative to the project folder: ee-backend's
+      # run-tests.sh reads it from another folder.
+      SELECTED="${PLAN_SELECTED:-all}"; case "$SELECTED" in all|/*) ;; *) SELECTED="$CI_PROJECT_DIR/$SELECTED" ;; esac
+      export SELECTED; echo "selected: $SELECTED"
+    - |
+      # No -I: this runs the code of the merge request (its tests), in a job with no factory credentials (#640).
+      case "$SELECTED" in
+        all) python3 -m pytest -q tests apps/factory-costs/tests ;;
+        *) mapfile -t IDS < "$SELECTED"
+           rc=0; python3 -m pytest -q "${IDS[@]}" || rc=$?
+           # 4 or 5: pytest collected none of them; the selection came from the default branch's
+           # test map and this branch is behind it (#221).
+           if [ "$rc" = 4 ] || [ "$rc" = 5 ]; then
+             echo "test: the selected tests are not all on this head (its branch is behind the default branch, whose test map chose them): running all"
+             # No -I: this runs the code of the merge request (its tests), as above.
+             rc=0; python3 -m pytest -q tests apps/factory-costs/tests || rc=$?
+           fi
+           exit "$rc" ;;
+      esac
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"   # the weekly budget run is that job alone
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Issue Radar EE's tests that need no Kiro Crew core: install.sh against a fake stock
+# install, the second gateway's script, and the guard over what EE ships. Its backend and UI
+# tests need a Kiro Crew checkout and run in ee-backend and ee-ui below.
+ee-install:
+  image: public.ecr.aws/docker/library/python:3.12   # bash, git, patch, curl and ps; lsof is not
+  # #709: the whole set runs as EE_INSTALL_PARTS jobs side by side on the default (small) runners,
+  # whose queue is short: a size:large runner waited 29 min at the median (11 December). Part k
+  # takes every N-th id of the sorted collection (.gitlab/test-select/parts.py), so the slow tests
+  # that bring a factory up are spread over the parts. The number of parts and of workers in a
+  # part was measured (docs/areas/ci-and-test-selection.md, "ee-install"). On a merge request
+  # that needs only some test files (plan.py, install_select) the child runs them as one job.
+  # #722: 24, the smaller of 24 and 32 parts that ends within 8 minutes (both measured).
+  parallel: 24
+  variables:
+    EE_INSTALL_WORKERS: "2"
+    # #709: plan.py selects this job's test files by the changed files (install_select): a changed
+    # file of code here (INSTALL_CODE) runs every test, since the tests start it as a process; a
+    # changed test file runs itself, another file of the tests every test; any other file in the
+    # zone runs the test files that name it or a folder it is in.
+    # #775: the radar's code and the built UI (INSTALL_READ, folders of the app, read before
+    # INSTALL_CODE) are read by a few tests, not run by them: a changed file there runs the test
+    # files that name that very file and those that name the folder itself (the whole tree).
+    INSTALL_TESTS: apps/issue-radar-ee/tests/install
+    INSTALL_CODE: '^(apps/issue-radar-ee/(install\.sh|run-tests\.sh|pyproject\.toml|CORE|UPSTREAM|tools/|deploy/|bin/|core-patches/|app/)|ee\.lock$|ee-permissions\.json$|\.gitlab-ci\.yml$)'
+    INSTALL_READ: 'src/kirocrew_ee app/issue-radar-ee/ui/dist'
+    # tests/install reads the installer, what it ships and what it runs; not the UI sources
+    # (ee-ui) and not the backend's tests (ee-backend). #98: a merge request that touches
+    # none of these does not need the job. Of the docs, the release ships docs/modules/ (ee-docs) and
+    # docs/examples/ (tools/build-release.sh); test_no_internal_refs scans both.
+    EE_ZONE: '^(apps/issue-radar-ee/(install\.sh|INSTALL\.md|README\.md|CORE|UPSTREAM|run-tests\.sh|pyproject\.toml|tools/|deploy/|bin/|core-patches/|app/|src/|docs/(modules|examples)/|testenv/|tests/install/)|ee\.lock$|ee-permissions\.json$|\.gitlab-ci\.yml$)'
+    # #416: every test of the `factory` fixture runs as [Darwin] and as [Linux]. On a merge request
+    # factory-plan keeps the [Darwin] half only when the change can reach code that branches on
+    # the OS: a change of the tests (OS_ALWAYS), or a changed line of code whose function, or
+    # whose 20 lines around it outside a function, names one of OS_MARKERS (plan.py, os_reach).
+    # Otherwise it sets IR_EE_TEST_SYSTEMS=Linux in the child, and plan.json says why. The
+    # default branch runs both.
+    OS_ALWAYS: '^apps/issue-radar-ee/tests/install/'
+    OS_MARKERS: 'uname|[Dd]arwin|mac[Oo][Ss]|launchctl|launchd|LaunchAgents|Library/|plist|fy_system|sb_domain|sb_autostart|osascript|sw_vers|xdg-open|sysname|sys\.platform|platform\.system'
+  script:
+    # The sandbox install refuses to run a gateway it cannot see listening (lsof or ss).
+    - apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq lsof >/dev/null
+    - python3 -I -m pip install -q --require-hashes -r factory/requirements-ci.txt
+    - echo "systems of the factory fixture = ${IR_EE_TEST_SYSTEMS:-Darwin,Linux}; part ${CI_NODE_INDEX:-1} of ${CI_NODE_TOTAL:-1}; $(nproc) CPUs; $(free -m | awk '/^Mem/ {print $2}') MB"
+    - |
+      # `all`, or the file of test files factory-plan selected (#709), relative to the project folder.
+      SELECTED="${PLAN_SELECTED:-all}"; case "$SELECTED" in all|/*) ;; *) SELECTED="$CI_PROJECT_DIR/$SELECTED" ;; esac
+      echo "selected: $SELECTED"
+      cd apps/issue-radar-ee
+      # No -I: this runs the code of the merge request (its tests), in a job with no factory credentials (#640).
+      case "$SELECTED" in
+        all)
+          python3 -m pytest --collect-only -q tests/install > "$CI_PROJECT_DIR/collected.txt"
+          python3 "$CI_PROJECT_DIR/.gitlab/test-select/parts.py" --ids "$CI_PROJECT_DIR/collected.txt" \
+            --index "${CI_NODE_INDEX:-1}" --total "${CI_NODE_TOTAL:-1}" > "$CI_PROJECT_DIR/part.txt"
+          mapfile -t IDS < "$CI_PROJECT_DIR/part.txt"
+          # No -I: this runs the code of the merge request (its tests), as above.
+          echo "part ${CI_NODE_INDEX:-1} of ${CI_NODE_TOTAL:-1}: ${#IDS[@]} of $(grep -c '::' "$CI_PROJECT_DIR/collected.txt") tests"
+          python3 -m pytest -q -n "$EE_INSTALL_WORKERS" "${IDS[@]}" ;;
+        *)
+          mapfile -t FILES < "$SELECTED"
+          # No -I: this runs the code of the merge request (its tests), as above.
+          echo "the selected test files: ${FILES[*]}"
+          rc=0; python3 -m pytest -q -n "$EE_INSTALL_WORKERS" "${FILES[@]}" || rc=$?
+          # 4: a selected file is not on this head (its branch is behind the default branch).
+          if [ "$rc" = 4 ]; then
+            echo "ee-install: a selected test file is not on this head: running every test"
+            # No -I: this runs the code of the merge request (its tests), as above.
+            rc=0; python3 -m pytest -q -n "$EE_INSTALL_WORKERS" tests/install || rc=$?
+          fi
+          exit "$rc" ;;
+      esac
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"   # the weekly budget run is that job alone
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Issue Radar EE's backend tests, against the stock Kiro Crew release named in
+# apps/issue-radar-ee/CORE (the release ee.lock pins), the way
+# apps/issue-radar-ee/docs/dev-and-test.md runs them: tools/stock-core.sh makes the test
+# core, run-tests.sh runs the suite (tests/install runs in ee-install, not here).
+ee-backend:
+  image: public.ecr.aws/docker/library/python:3.12   # bash, git, patch, curl, ps; and lsof below
+  # size:large (4 CPU, 15 GB): the suite takes 6 min there, not 12, and the queue is short.
+  tags: [arch:amd64, size:large]
+  timeout: 45m
+  variables:
+    # Not needed when only the UI, Factory Costs, the root tests, the root docs (docs/, a *.md at
+    # the root) or the review prompts change: no EE backend test reads those (#98, #99). The
+    # app's own docs stay in: tests read docs/modules by name. These UI files are read by
+    # tests/ee/test_ee_permissions.py.
+    EE_ZONE: '^apps/issue-radar-ee/ui/issue-radar-ee/ee/(permissions\.generated|setupCopy)\.ts$'
+    EE_NOT_ZONE: '^(apps/issue-radar-ee/ui/|apps/factory-costs/|tests/|docs/|review/prompt/|[^/]+\.md$)'
+    SELECT_JOB: backend
+  script:
+    # #98: on a merge request, only the backend tests the change reaches (see `test`).
+    - |
+      # `all`, or the ids file factory-plan wrote, relative to the project folder: ee-backend's
+      # run-tests.sh reads it from another folder.
+      SELECTED="${PLAN_SELECTED:-all}"; case "$SELECTED" in all|/*) ;; *) SELECTED="$CI_PROJECT_DIR/$SELECTED" ;; esac
+      export SELECTED; echo "selected: $SELECTED"
+    # jq: the merger tests apply the merger's --jq projections with it.
+    - apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq lsof jq >/dev/null
+    - python3 -I -m pip install -q --require-hashes -r factory/requirements-ci.txt
+    # Not as root: the core refuses to run a code host's program for a root gateway, and
+    # the tests check that refusal, so as root about 100 of them fail.
+    - useradd -m ee && chown -R ee "$CI_PROJECT_DIR"
+    - |
+      runuser -u ee -- bash -euo pipefail -c '
+        KC="$(mktemp -d)"
+        git clone -q --filter=blob:none https://github.com/kirodotdev/KiroCrew.git "$KC/clone"
+        bash apps/issue-radar-ee/tools/stock-core.sh "$KC/clone" "$KC/core"
+        # tests/install runs in ee-install.
+        if [ "$SELECTED" != all ]; then export EE_TEST_IDS="$SELECTED"; fi
+        EE_SKIP_INSTALL_TESTS=1 bash apps/issue-radar-ee/run-tests.sh "$KC/core"'
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"   # the weekly budget run is that job alone
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Issue Radar EE's UI tests: ui/port-tests.sh inside the website/ of the same Kiro Crew
+# release, after npm ci (apps/issue-radar-ee/docs/modules/ui.md, "Tests"). The script reads
+# the upstream tests from the commit in apps/issue-radar-ee/UPSTREAM, so that is fetched too.
+# On a merge request (#118) only the tests apps/issue-radar-ee/tools/ui_select.py selects run
+# and the typecheck is incremental; the default branch runs and checks everything.
+ee-ui:
+  image: public.ecr.aws/docker/library/node:24   # website/ needs node >= 22.12; has git and python3
+  # tsc alone takes about 1.4 GB: on the default runner (2 GB) it swaps for over 30 min.
+  tags: [arch:amd64, size:large]
+  timeout: 45m
+  variables:
+    # port-tests.sh reads ui/, tools/ (check-ui-keys.mjs, ui_select.py), CORE and UPSTREAM.
+    EE_ZONE: '^(apps/issue-radar-ee/(ui/|tools/|core-patches/|CORE$|UPSTREAM$)|\.gitlab-ci\.yml$|\.gitlab/ee-ui/)'
+  # #118: the typecheck's incremental state per merge request: a merge request reads the state its
+  # own earlier pipelines wrote, else the default branch's from the package registry (#133), which
+  # .gitlab/ee-ui/trusted.py takes only from a pipeline of the default branch. No shared cache key:
+  # any job can write any cache key once a merge request edits this file, before a person approves
+  # it. The default branch's full check is the backstop.
+  # No cache for npm: on !114 and !115 npm's download cache took 4 s to restore and 10 s to save for 4 s
+  # less npm ci (38 -> 34 s); node_modules (900 MB) would hand the next job the tools that judge it.
+  cache:
+    - key: ee-ui-tsc-$CI_PIPELINE_SOURCE-$CI_MERGE_REQUEST_IID-$CI_COMMIT_REF_SLUG
+      paths: [.ee-ui-cache/tsc/]
+      when: always
+  script:
+    - |
+      t0=$(date +%s); step() { echo "ee-ui step: $1 $(( $(date +%s) - t0 )) s"; t0=$(date +%s); }
+      TRUSTED="python3 $CI_PROJECT_DIR/.gitlab/ee-ui/trusted.py"
+      DEFAULT_PUSH=0; if [ "${CI_PIPELINE_SOURCE:-}" = push ] && [ "${CI_COMMIT_BRANCH:-}" = "$CI_DEFAULT_BRANCH" ] && [ -z "${CI_COMMIT_TAG:-}" ]; then DEFAULT_PUSH=1; fi
+      # The two commits port-tests.sh reads (CORE and UPSTREAM), from the package registry or
+      # from GitHub (.gitlab/ee-ui/kc-checkout.sh; #118, #133). A fixed path: the typecheck
+      # state names its files relative to it. --keep: the default branch uploads the checkout.
+      KC=/tmp/ee-ui-kc
+      bash "$CI_PROJECT_DIR/.gitlab/ee-ui/kc-checkout.sh" "$KC" --keep
+      step fetch
+      SELECT=all
+      # The incremental typecheck everywhere: without a saved state it is the full one, and it
+      # writes the state. The default branch starts from none.
+      export EE_UI_TSBUILDINFO="$KC/website/.ee-tsc.tsbuildinfo"
+      if [ "${CI_PIPELINE_SOURCE:-}" = merge_request_event ]; then
+        mkdir -p .ee-ui-cache/tsc   # only a merge request uploads the cache (#120)
+        # The diff base, which a shallow checkout lacks: without it the selection reads no diff
+        # and runs every test.
+        git fetch -q --depth=1 origin "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" 2>/dev/null || true
+        python3 apps/issue-radar-ee/tools/ui_select.py select --repo . --base "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" \
+          --labels "${CI_MERGE_REQUEST_LABELS:-}" --out /tmp/ui-related.txt | tee /tmp/ui-select.log || true
+        # Anything but a count or `none` (a crash too) runs every test.
+        case "$(tail -n1 /tmp/ui-select.log)" in
+          "SELECT none") SELECT=none ;;
+          "SELECT "[0-9]*) SELECT=/tmp/ui-related.txt ;;
+        esac
+        if cp .ee-ui-cache/tsc/ee.tsbuildinfo "$EE_UI_TSBUILDINFO" 2>/dev/null; then
+          echo "typecheck: the state of this merge request's last pipeline"
+        elif $TRUSTED get ee-ui-tsc "$CI_DEFAULT_BRANCH" state /tmp/state.json.gz && gunzip -c /tmp/state.json.gz > "$EE_UI_TSBUILDINFO"; then
+          echo "typecheck: the default branch's state"
+        else
+          rm -f "$EE_UI_TSBUILDINFO"; echo "typecheck: no saved state, a full check"
+        fi
+      fi
+      export EE_UI_SELECT="$SELECT"
+      cd "$KC/website"
+      npm ci --no-audit --no-fund --loglevel=error
+      step "npm ci"
+      # #601: every class the EE UI names in a className is one the core's stylesheet ships. The
+      # EE bundle has no stylesheet of its own, so a class the host does not have does nothing at
+      # run time (the design-order diagram was drawn black). tools/check-ui-classes.mjs compiles
+      # the core's stylesheet (the staged fork excluded) and fails on a class it does not ship.
+      node "$CI_PROJECT_DIR/apps/issue-radar-ee/tools/check-ui-classes.mjs" "$KC/website" "$CI_PROJECT_DIR/apps/issue-radar-ee/ui/issue-radar-ee"
+      step "ui class check"
+      export NODE_OPTIONS=--max-old-space-size=4096
+      rc=0; bash "$CI_PROJECT_DIR/apps/issue-radar-ee/ui/port-tests.sh" || rc=$?
+      step port-tests
+      if [ -f "$EE_UI_TSBUILDINFO" ]; then
+        # A merge request's own next pipeline starts from here; the default branch keeps its state
+        # in the registry instead (no cache upload there, #120).
+        if [ "${CI_PIPELINE_SOURCE:-}" = merge_request_event ]; then cp "$EE_UI_TSBUILDINFO" "$CI_PROJECT_DIR/.ee-ui-cache/tsc/ee.tsbuildinfo"; fi
+        if [ "$DEFAULT_PUSH" = 1 ] && [ "$rc" = 0 ]; then
+          gzip -c "$EE_UI_TSBUILDINFO" > /tmp/state.json.gz && $TRUSTED put ee-ui-tsc "$CI_DEFAULT_BRANCH" state /tmp/state.json.gz || true
+        fi
+      fi
+      exit "$rc"
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"   # the weekly budget run is that job alone
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# The built UI in the repository equals a build of its sources (#417; docs/designs/carrier-by-uv.md,
+# section 2): apps/issue-radar-ee/tools/build-ui.sh builds the UI into an empty folder, inside the
+# website/ of the Kiro Crew commit in apps/issue-radar-ee/CORE, and tools/compare_ui.py compares
+# it with the committed apps/issue-radar-ee/app/issue-radar-ee/ui/dist file by file; then
+# core-patches/core-versions the same. Red with the files that differ, are missing or are extra,
+# and the one command that rebuilds. On a merge request that changes a UI source
+# (ui/issue-radar-ee/, ui/vite.ee.config.ts, CORE), the built UI, core-versions, build-ui.sh,
+# compare_ui.py or the checkout script; on every pipeline of the default branch.
+ee-ui-dist:
+  image: public.ecr.aws/docker/library/node:24   # website/ needs node >= 22.12; has git and python3
+  # npm ci of the core's website/ (about 860 MB) and the vite build: the large runner.
+  tags: [arch:amd64, size:large]
+  timeout: 30m
+  variables:
+    EE_ZONE: '^(apps/issue-radar-ee/(ui/issue-radar-ee/|ui/vite\.ee\.config\.ts$|CORE$|app/issue-radar-ee/ui/dist/|core-patches/core-versions$|tools/(build-ui\.sh|compare_ui\.py)$)|\.gitlab/ee-ui/)'
+  # No cache for npm, as ee-ui has none (the note there).
+  script:
+    - |
+      EE=apps/issue-radar-ee; KC=/tmp/ee-ui-kc; OUT=/tmp/ee-ui-dist
+      CORE="$(tr -d '[:space:]' < $EE/CORE)"
+      # The checkout ee-ui works in; nothing is uploaded from here.
+      bash .gitlab/ee-ui/kc-checkout.sh "$KC"
+      # build-ui.sh reads the release tag of CORE and writes every version tag of that commit
+      # into core-versions; the checkout has no tags. Only the names are read from GitHub: no
+      # tag's commit is fetched.
+      git -C "$KC" ls-remote --tags origin > /tmp/kc-tags.txt
+      awk -v core="$CORE" '$1 == core { sub("^refs/tags/", "", $2); sub(/\^\{\}$/, "", $2); print $2 }' /tmp/kc-tags.txt |
+        while read -r tag; do git -C "$KC" tag -f -- "$tag" "$CORE" >/dev/null; done
+      (cd "$KC/website" && npm ci --no-audit --no-fund --loglevel=error)
+      rm -rf "$OUT"
+      bash $EE/tools/build-ui.sh "$KC" --website "$KC/website" --out "$OUT"
+      rc=0
+      python3 $EE/tools/compare_ui.py $EE/app/issue-radar-ee/ui/dist "$OUT/app/issue-radar-ee/ui/dist" || rc=1
+      if ! diff -u $EE/core-patches/core-versions "$OUT/core-patches/core-versions"; then
+        echo "$EE/core-patches/core-versions is not what the CORE commit's tags give (above); rebuild it with:"
+        echo "  bash $EE/tools/build-ui.sh <Kiro Crew clone>"
+        rc=1
+      fi
+      exit "$rc"
+  rules:
+    - if: $FACTORY_SCHEDULE == "test-budget"   # the weekly budget run is that job alone
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Issue Radar EE's backend tests against a stock Kiro Crew release (EE_STOCK_REV: `core`, the
+# release in apps/issue-radar-ee/CORE that ee.lock pins, or a tag; no core patch since #644),
+# plus the core-coupled tests
+# (dev-and-test.md, "The core-coupled tests"); their expected failures are strict marks: a
+# marked test that passes, or an unmarked one that fails, fails the job. The Kiro Crew
+# repository is public: no CI variable is needed (decided in #67). The built test core is cached
+# per core; only a default-branch pipeline writes the cache (EE_CACHE_POLICY).
+# Used by `ee-backend-core` below and by `ee-backend-cores` in .gitlab-ci.yml (#189).
+.ee-backend-cores:
+  image: public.ecr.aws/docker/library/python:3.12   # bash, git, patch, curl, ps; and lsof below
+  # size:large (4 CPU, 15 GB): the suite takes 6 min there, not 12, and the queue is short.
+  tags: [arch:amd64, size:large]
+  timeout: 45m
+  variables:
+    EE_CACHE_POLICY: pull
+  cache:
+    key:
+      prefix: ee-core-$EE_STOCK_REV
+      files: [apps/issue-radar-ee/CORE]
+    paths: [.ee-core/]
+    policy: $EE_CACHE_POLICY
+  script:
+    # jq: the merger tests apply the merger's --jq projections with it.
+    - apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq lsof jq >/dev/null
+    - python3 -I -m pip install -q --require-hashes -r factory/requirements-ci.txt
+    # Not as root: the core refuses to run a code host's program for a root gateway, and
+    # the tests check that refusal, so as root about 100 of them fail.
+    - useradd -m ee && chown -R ee "$CI_PROJECT_DIR"
+    - |
+      runuser -u ee -- bash -euo pipefail -c '
+        EE=apps/issue-radar-ee
+        KC="$CI_PROJECT_DIR/.ee-core"
+        if [ "$EE_STOCK_REV" != core ]; then export STOCK_REV="$EE_STOCK_REV"; fi
+        if [ -x "$KC/core/.venv/bin/python" ]; then
+          echo "test core from the cache: $EE_STOCK_REV"
+          uv pip install -q --python "$KC/core/.venv/bin/python" -e "$EE"   # this commit, its deps
+        else
+          rm -rf "$KC"; mkdir -p "$KC"
+          git clone -q --filter=blob:none https://github.com/kirodotdev/KiroCrew.git "$KC/clone"
+          bash $EE/tools/stock-core.sh "$KC/clone" "$KC/core"
+        fi
+        # tests/install runs in ee-install.
+        EE_SKIP_INSTALL_TESTS=1 bash $EE/run-tests.sh "$KC/core"
+        # The core-coupled tests, staged next to the rest as run-tests.sh left them.
+        cp $EE/tests/core-coupled/*.py "$KC/core/test/eefork/"
+        cd "$KC/core"
+        # No -I: this runs the code of the merge request (its tests), in a job with no factory credentials (#640).
+        HOME="$(mktemp -d)" KIROCREW_ISSUE_RADAR_APP=issue-radar-ee \
+          .venv/bin/python -m pytest -q --no-cov -p no:cacheprovider -n 4 -rfX \
+          test/eefork/test_install_receipt.py test/eefork/test_issue_radar_crew_mcp_tools.py \
+          test/eefork/test_issue_radar_facades.py test/eefork/test_issue_radar_http_routes_surface.py \
+          test/eefork/test_issue_radar_investigation_tool.py test/eefork/test_mcp_core_more_coverage.py'
+
+# #189: the core-coupled tests on a merge request. `ee-backend` runs the CORE release's selected
+# tests without them, and `ee-backend-cores` (three cores) runs only on the default branch, so a
+# merge request that broke a core-coupled test was found only after its merge. This one runs on a
+# merge request that changes what the tests read (EE_ZONE; a change to the CI runs every check),
+# on the CORE release; it only reads the core cache. On the default branch
+# `ee-backend-cores` runs this core and the two others, so this job is not created there.
+ee-backend-core:
+  extends: .ee-backend-cores
+  variables:
+    EE_STOCK_REV: core
+    EE_ZONE: '^(apps/issue-radar-ee/(src/|test[^/]*/|core-patches/|CORE$|run-tests\.sh$|tools/stock-core\.sh$)|test/eefork/)'
+  rules:
+    - when: never   # created only by factory-plan, in the `checks` child pipeline

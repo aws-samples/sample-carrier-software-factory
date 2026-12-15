@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "od-design-system-project/v1",
+  "id": "factory-costs",
+  "name": "Factory Costs",
+  "category": "Professional & Corporate",
+  "description": "Calm operational dashboard for the Kiro credits a Kiro Crew software factory spends: one focal burn signal on neutral surfaces, house palette (ink, orange accent, paper, teal), validated chart slots, light and dark.",
+  "source": {
+    "type": "bundled",
+    "origin": "software-factory-on-kirocrew repo, apps/factory-costs/design-system (authored, not imported)"
+  },
+  "files": {
+    "design": "DESIGN.md",
+    "tokens": "tokens.css",
+    "designTokens": "design-tokens.json",
+    "tailwind": "tailwind-v4.css",
+    "components": "components.html"
+  },
+  "usage": "USAGE.md",
+  "componentsManifest": "components.manifest.json",
+  "importMode": "verbatim",
+  "craft": {
+    "applies": [
+      "color",
+      "accessibility-baseline"
+    ],
+    "suggested": [],
+    "exemptions": []
+  },
+  "preview": {
+    "dir": "preview",
+    "pages": [
+      {
+        "path": "preview/colors.html",
+        "role": "colors",
+        "title": "Colors and contrast"
+      },
+      {
+        "path": "preview/kiro-light.png",
+        "role": "screenshot",
+        "title": "Dashboard, Kiro theme, light"
+      },
+      {
+        "path": "preview/kiro-dark.png",
+        "role": "screenshot",
+        "title": "Dashboard, Kiro theme, dark"
+      },
+      {
+        "path": "preview/factory-light.png",
+        "role": "screenshot",
+        "title": "Dashboard, Factory theme, light"
+      },
+      {
+        "path": "preview/factory-dark.png",
+        "role": "screenshot",
+        "title": "Dashboard, Factory theme, dark"
+      },
+      {
+        "path": "preview/settings-themes-dark.png",
+        "role": "screenshot",
+        "title": "Settings: theme picker, all Kiro Crew themes"
+      },
+      {
+        "path": "preview/before-light.png",
+        "role": "screenshot",
+        "title": "Dashboard, light (before)"
+      },
+      {
+        "path": "preview/state-partial-light.png",
+        "role": "screenshot",
+        "title": "Partial GitLab data"
+      },
+      {
+        "path": "preview/state-empty-dark.png",
+        "role": "screenshot",
+        "title": "Empty window, dark"
+      }
+    ]
+  }
+}

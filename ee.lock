@@ -1,0 +1,12 @@
+# The Issue Radar EE release this installer installs. The one place it is pinned:
+# skills/kirocrew-factory (setup, go-live, diagnose), tools/build_bundle.py and
+# tools/ee_pin.py read it. Change all four lines together, from the release's own
+# SHA256SUMS and COMMIT; then re-check CORE_OWNED in tools/ee_pin.py against that
+# commit's install.sh, take that commit's permission table
+# (tools/ee_permissions.py --from <that commit's apps/issue-radar-ee> --write), and rebuild the bundle.
+# EE is built in this repository (apps/issue-radar-ee/tools/build-release.sh --ref <commit>), and
+# the default branch's ee-bundle job builds both and goes red while this pin is behind (#177); a release does not wait for it (#262).
+zip=issue-radar-ee-0.1.3+kc0.14.0.zip
+sha256=c1d632eadaea0f84db1d32d93bba2dd60338d8b2f86bc9b5084faaae400278f3
+commit=c7665a66cad352603a4236aa738e5dd678ef522c
+kirocrew=0.14.0

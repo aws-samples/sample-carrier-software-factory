@@ -1,0 +1,5 @@
+# What the package's own tests need. On an instance the scripts need only PyYAML.
+# Exact versions, matching the hashed CI requirements list where a package is in both (#636).
+pyyaml==6.0.4
+pytest==9.2.0
+aiohttp==3.14.5

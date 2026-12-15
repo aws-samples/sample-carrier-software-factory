@@ -1,0 +1,11 @@
+# What the CI jobs install, here and in the templates (#622). factory/requirements-ci.txt is
+# written from this file with exact versions and hashes, by the command in its first lines, run
+# from the package's root; never edit it by hand. The jobs install it with
+# `python3 -m pip install --require-hashes -r <the file>`, and tools/upgrade.py copies it into a
+# repository's .kcfactory/ with the rest of factory/.
+pyyaml
+pytest
+pytest-xdist
+pytest-cov
+coverage
+uv
